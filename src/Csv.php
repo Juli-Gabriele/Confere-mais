@@ -31,3 +31,27 @@ $nome = basename($arquivo);
    fclose($linhas);
    return ['linhas' => $resultado, 'erros' => $erros];
 }
+
+
+function paraCentavos(string $valor): ?int {
+    if (!preg_match('/^-?\d+(\.\d{1,2})?$/', $valor)) {
+        return null;
+    }
+
+    $negativo = str_starts_with($valor, '-');
+    $valor = ltrim($valor, '-');
+
+    $partes = explode('.', $valor);
+    $reais = (int) $partes[0];
+    $centavos = isset($partes[1]) ? (int) str_pad($partes[1], 2, '0') : 0;
+
+    $total = $reais * 100 + $centavos;
+    return $negativo ? -$total : $total;
+}
+function dataValida(string $data): bool {
+    $d = DateTime::createFromFormat('!Y-m-d', $data);
+    return $d !== false && $d->format('Y-m-d') === $data;
+}
+
+
+
