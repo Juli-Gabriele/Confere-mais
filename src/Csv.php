@@ -53,5 +53,9 @@ function dataValida(string $data): bool {
     return $d !== false && $d->format('Y-m-d') === $data;
 }
 
+function inteiroValido(string $texto): bool {
+    return ctype_digit($texto);
+}
+
 
 
