@@ -211,3 +211,46 @@ function classificarLancamento(string $historico): string {
         default                => 'outro',
     };
 }
+
+// ===== Conciliação =====
+
+function conciliar(array $agenda, array $extrato, string $hoje, int $tolerancia = 5): array {
+    $previsto = [];
+    foreach ($agenda as $r) {
+        $previsto[$r['data_prevista']] = ($previsto[$r['data_prevista']] ?? 0) + $r['liquido'];
+    }
+
+    $recebido = [];
+    foreach ($extrato as $l) {
+        if ($l['tipo'] === 'repasse') {
+            $recebido[$l['data']] = ($recebido[$l['data']] ?? 0) + $l['valor'];
+        }
+    }
+
+    $datas = array_unique(array_merge(array_keys($previsto), array_keys($recebido)));
+    sort($datas);
+
+    $resultado = [];
+    foreach ($datas as $data) {
+        $p = $previsto[$data] ?? 0;
+        $r = $recebido[$data] ?? 0;
+
+        $resultado[$data] = [
+            'previsto'  => $p,
+            'recebido'  => $r,
+            'diferenca' => $r - $p,
+            'status'    => statusDaData($data, $p, $r, $hoje, $tolerancia),
+        ];
+    }
+    return $resultado;
+}
+
+function statusDaData(string $data, int $previsto, int $recebido, string $hoje, int $tolerancia): string {
+    return match (true) {
+        $recebido === 0 && $data > $hoje          => 'Pendente',
+        $recebido === 0                           => 'Atrasado',
+        abs($recebido - $previsto) <= $tolerancia => 'Conciliado',
+        default                                   => 'Divergente',
+    };
+
+};

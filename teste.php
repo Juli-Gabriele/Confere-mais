@@ -35,6 +35,9 @@ $feriados     = $lidoFeriados['feriados'];
 $lidoVendas   = carregarVendas("$pasta/vendas.csv", $taxas);
 $vendas       = $lidoVendas['vendas'];
 $agenda       = gerarAgenda($vendas, $taxas, $feriados);
+$lidoExtrato  = carregarExtrato("$pasta/extrato.csv");
+$extrato      = $lidoExtrato['extrato'];
+$conciliacao  = conciliar($agenda, $extrato, '2026-10-13');
 
 // ===== Testes =====
 
@@ -76,7 +79,22 @@ confere('13 vendas viram 15 recebíveis',  count($agenda), 15);
 confere('agenda em ordem de data',        $agenda[0]['data_prevista'], '2026-10-06');
 confere('R$ 100,00 em 3x: sobra na 1ª',   array_column($teste, 'bruto'), [3334, 3333, 3333]);
 
-titulo('6. Cenários do desafio');
+titulo('6. Extrato');
+$outros = array_filter($extrato, fn($l) => $l['tipo'] === 'outro');
+confere('extrato: 8 linhas, sem erros',   [count($extrato), $lidoExtrato['erros']], [8, []]);
+confere('PAGFACIL REPASSE é repasse',     classificarLancamento('PAGFACIL REPASSE'), 'repasse');
+confere('PAGFACIL ALUGUEL POS é tarifa',  classificarLancamento('PAGFACIL ALUGUEL POS'), 'tarifa');
+confere('Pix não é da maquininha',        classificarLancamento('PIX RECEBIDO JOSE A'), 'outro');
+
+titulo('7. Conciliação');
+$umaData = [['data_prevista' => '2026-10-06', 'liquido' => 1000]];
+$caiu = fn(int $valor) => [['data' => '2026-10-06', 'tipo' => 'repasse', 'valor' => $valor]];
+confere('diferença de 5 centavos concilia',   conciliar($umaData, $caiu(1005), '2026-10-13')['2026-10-06']['status'], 'Conciliado');
+confere('diferença de 6 centavos diverge',    conciliar($umaData, $caiu(1006), '2026-10-13')['2026-10-06']['status'], 'Divergente');
+confere('não caiu e já venceu: Atrasado',     conciliar($agenda, $extrato, '2026-11-04')['2026-11-04']['status'], 'Atrasado');
+confere('não caiu e não venceu: Pendente',    $conciliacao['2026-11-04']['status'], 'Pendente');
+
+titulo('8. Cenários do desafio');
 $c1 = acharRecebivel($agenda, '2026-10-05', 'DEBITO');
 $c2 = acharRecebivel($agenda, '2026-10-07', 'DEBITO');
 $c3 = acharRecebivel($agenda, '2026-10-08', 'DEBITO');
@@ -87,17 +105,20 @@ $c6 = acharRecebivel($agenda, '2026-10-08', 'CREDITO_PARCELADO', 1);
 $c7a = acharRecebivel($agenda, '2026-10-08', 'CREDITO_PARCELADO', 2);
 $c7b = acharRecebivel($agenda, '2026-10-08', 'CREDITO_PARCELADO', 3);
 
-confere('C1 débito 05/10: cai 06/10, taxa 18,60, líquido 1.221,40',
-    [$c1['data_prevista'], $c1['taxa'], $c1['liquido']], ['2026-10-06', 1860, 122140]);
-confere('C2 débito 07/10: taxa 1,99%, R$ 30,05, líquido 1.479,95',
-    [$c2['taxa_percentual'], $c2['taxa'], $c2['liquido']], [199, 3005, 147995]);
-confere('C3 débito 08/10: previsto 842,89 em 09/10',
-    [$c3['data_prevista'], $c3['liquido']], ['2026-10-09', 84289]);
-confere('C4 débitos 09/10 e 10/10: os dois caem 13/10, soma 3.626,37',
-    [$c4a['data_prevista'], $c4b['data_prevista'], $c4a['liquido'] + $c4b['liquido']], ['2026-10-13', '2026-10-13', 362637]);
-confere('C5 crédito 05/10: cai 04/11, líquido 871,20',
-    [$c5['data_prevista'], $c5['liquido']], ['2026-11-04', 87120]);
-confere('C6 1ª parcela cai 09/11',
-    $c6['data_prevista'], '2026-11-09');
+confere('C1 débito 05/10: cai 06/10, taxa 18,60, líquido 1.221,40, Conciliado',
+    [$c1['data_prevista'], $c1['taxa'], $c1['liquido'], $conciliacao['2026-10-06']['status']], ['2026-10-06', 1860, 122140, 'Conciliado']);
+confere('C2 débito 07/10: taxa 1,99%, R$ 30,05, líquido 1.479,95, Conciliado',
+    [$c2['taxa_percentual'], $c2['taxa'], $c2['liquido'], $conciliacao['2026-10-08']['status']], [199, 3005, 147995, 'Conciliado']);
+confere('C3 débito 08/10: previsto 842,89, recebido 695,87, Divergente em −147,02',
+    array_values($conciliacao['2026-10-09']), [84289, 69587, -14702, 'Divergente']);
+confere('C4 débitos 09/10 e 10/10: os dois caem 13/10, soma 3.626,37, Conciliado',
+    [$c4a['data_prevista'], $c4b['data_prevista'], $conciliacao['2026-10-13']['previsto'], $conciliacao['2026-10-13']['status']],
+    ['2026-10-13', '2026-10-13', 362637, 'Conciliado']);
+confere('C5 crédito 05/10: cai 04/11, líquido 871,20, Pendente',
+    [$c5['data_prevista'], $c5['liquido'], $conciliacao['2026-11-04']['status']], ['2026-11-04', 87120, 'Pendente']);
+confere('C6 tudo de 08, 09 e 10/10 + 1ª parcela cai 09/11, soma 3.912,60',
+    [$c6['data_prevista'], $conciliacao['2026-11-09']['previsto']], ['2026-11-09', 391260]);
 confere('C7 parcelas 2 e 3: R$ 573,00 em 07/12 e 06/01/2027',
     [$c7a['liquido'], $c7a['data_prevista'], $c7b['liquido'], $c7b['data_prevista']], [57300, '2026-12-07', 57300, '2027-01-06']);
+confere('C8 Pix e boleto ficam como "não é da maquininha"',
+    array_values(array_column($outros, 'historico')), ['PIX RECEBIDO JOSE A', 'PAGTO BOLETO DISTRIB PAPELMAX']);
