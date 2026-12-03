@@ -173,3 +173,39 @@ function gerarAgenda(array $vendas, array $taxas, array $feriados): array {
     usort($agenda, fn($a, $b) => $a['data_prevista'] <=> $b['data_prevista']);
     return $agenda;
 }
+function classificarLancamento(string $historico): string {
+    return match (strtoupper(trim($historico))) {
+        'PAGFACIL REPASSE'     => 'repasse',
+        'PAGFACIL ALUGUEL POS' => 'tarifa',
+        default                => 'outro',
+    };
+}
+
+function carregarExtrato(string $arquivo): array {
+    $lido = lerArquivoCsv($arquivo, ['data', 'historico', 'valor']);
+    $extrato = [];
+    $erros = $lido['erros'];
+
+    foreach ($lido['linhas'] as $linha) {
+        $onde = "extrato.csv, linha {$linha['_linhas']}";
+        $valor = paraCentavos($linha['valor']);
+
+        if (!dataValida($linha['data'])) {
+            $erros[] = "$onde: data \"{$linha['data']}\" inválida.";
+            continue;
+        }
+        if ($valor === null) {
+            $erros[] = "$onde: valor \"{$linha['valor']}\" não é um número.";
+            continue;
+        }
+
+        $extrato[] = [
+            'data'      => $linha['data'],
+            'historico' => $linha['historico'],
+            'valor'     => $valor,
+            'tipo'      => classificarLancamento($linha['historico']),
+        ];
+    }
+
+    return ['extrato' => $extrato, 'erros' => $erros];
+}
