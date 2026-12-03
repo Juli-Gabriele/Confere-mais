@@ -254,3 +254,37 @@ function statusDaData(string $data, int $previsto, int $recebido, string $hoje, 
     };
 
 };
+function resumo(array $vendas, array $agenda, array $extrato, array $conciliacao): array {
+    $total = ['vendido' => 0, 'recebido' => 0, 'taxas' => 0, 'tarifas' => 0, 'a_receber' => 0, 'atrasado' => 0, 'divergente' => 0];
+
+    foreach ($vendas as $venda) {
+        $total['vendido'] += $venda['valor'];
+    }
+
+    foreach ($agenda as $recebivel) {
+        $total['taxas'] += $recebivel['taxa'];
+    }
+
+    foreach ($extrato as $lancamento) {
+        if ($lancamento['tipo'] === 'repasse') {
+            $total['recebido'] += $lancamento['valor'];
+        }
+        if ($lancamento['tipo'] === 'tarifa') {
+            $total['tarifas'] += abs($lancamento['valor']);
+        }
+    }
+
+    foreach ($conciliacao as $dia) {
+        if ($dia['status'] === 'Pendente') {
+            $total['a_receber'] += $dia['previsto'];
+        }
+        if ($dia['status'] === 'Atrasado') {
+            $total['atrasado'] += $dia['previsto'];
+        }
+        if ($dia['status'] === 'Divergente') {
+            $total['divergente'] += abs($dia['diferenca']);
+        }
+    }
+
+    return $total;
+}
