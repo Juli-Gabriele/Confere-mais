@@ -1,55 +1,103 @@
 <?php
 require_once __DIR__ . '/src/Conciliacao.php';
 
+// ===== Ferramentas do teste =====
+
 function confere(string $nome, $obtido, $esperado): void {
     if ($obtido === $esperado) {
-        echo "✓ $nome\n";
+        echo "  ✓ $nome\n";
     } else {
-        echo "✗ $nome — esperado: " . var_export($esperado, true) . ", obtido: " . var_export($obtido, true) . "\n";
+        echo "  ✗ $nome — esperado " . var_export($esperado, true) . ", veio " . var_export($obtido, true) . "\n";
     }
 }
 
-echo "\n--- lerArquivoCsv ---\n";
-$vendas = lerArquivoCsv(__DIR__ . '/dados/vendas.csv', ['data', 'modalidade', 'valor_bruto', 'parcelas']);
-confere('lê as 13 vendas', count($vendas['linhas']), 13);
-confere('sem erros', $vendas['erros'], []);
-confere('primeira venda é de 05/10', $vendas['linhas'][0]['data'], '2026-10-05');
+function titulo(string $texto): void {
+    echo "\n$texto\n";
+}
 
-echo "\n--- paraCentavos ---\n";
-confere('1240.00 vira 124000', paraCentavos('1240.00'), 124000);
-confere('-79.90 vira -7990', paraCentavos('-79.90'), -7990);
-confere('5.5 vira 550', paraCentavos('5.5'), 550);
-confere('1240 vira 124000', paraCentavos('1240'), 124000);
-confere('abc é inválido', paraCentavos('abc'), null);
+function acharRecebivel(array $agenda, string $data, string $modalidade, int $parcela = 1): ?array {
+    foreach ($agenda as $r) {
+        if ($r['data_venda'] === $data && $r['modalidade'] === $modalidade && $r['parcela'] === $parcela) {
+            return $r;
+        }
+    }
+    return null;
+}
 
-echo "\n--- dataValida ---\n";
-confere('2026-10-05 é válida', dataValida('2026-10-05'), true);
-confere('2026-02-30 não existe', dataValida('2026-02-30'), false);
-confere('05/10/2026 formato errado', dataValida('05/10/2026'), false);
+// ===== Dados do desafio =====
 
-echo "\n--- inteiroValido ---\n";
-confere('3 é inteiro', inteiroValido('3'), true);
-confere('1.5 não é inteiro', inteiroValido('1.5'), false);
-confere('vazio não é inteiro', inteiroValido(''), false);
+$pasta = __DIR__ . '/dados';
 
-echo "\n--- carregarTaxas ---\n";
-$resultado = carregarTaxas(__DIR__ . '/dados/taxas.csv');
-$taxas = $resultado['taxas'];
-confere('lê as 4 taxas', count($taxas), 4);
-confere('sem erros', $resultado['erros'], []);
-confere('1.50 vira 150', $taxas[0]['taxa'], 150);
+$lidoTaxas    = carregarTaxas("$pasta/taxas.csv");
+$lidoFeriados = carregarFeriados("$pasta/feriados.csv");
+$taxas        = $lidoTaxas['taxas'];
+$feriados     = $lidoFeriados['feriados'];
+$lidoVendas   = carregarVendas("$pasta/vendas.csv", $taxas);
+$vendas       = $lidoVendas['vendas'];
+$agenda       = gerarAgenda($vendas, $taxas, $feriados);
 
-echo "\n--- taxaVigente ---\n";
-confere('débito 05/10 usa 1,50%', taxaVigente($taxas, 'DEBITO', '2026-10-05')['taxa'], 150);
-confere('débito 06/10 ainda usa 1,50%', taxaVigente($taxas, 'DEBITO', '2026-10-06')['taxa'], 150);
-confere('débito 07/10 usa 1,99%', taxaVigente($taxas, 'DEBITO', '2026-10-07')['taxa'], 199);
-confere('crédito 08/10 usa 3,20%', taxaVigente($taxas, 'CREDITO', '2026-10-08')['taxa'], 320);
-confere('venda de 2025 não tem taxa', taxaVigente($taxas, 'DEBITO', '2025-01-01'), null);
+// ===== Testes =====
 
-echo "\n--- calcularTaxa ---\n";
-confere('débito 05/10: 1.240,00 a 1,50% = 18,60', calcularTaxa(124000, 150), 1860);
-confere('débito 07/10: 1.510,00 a 1,99% = 30,05', calcularTaxa(151000, 199), 3005);
-confere('débito 08/10: 860,00 a 1,99% = 17,11', calcularTaxa(86000, 199), 1711);
-confere('crédito 05/10: 900,00 a 3,20% = 28,80', calcularTaxa(90000, 320), 2880);
-confere('meio centavo exato sobe: 0,05 a 10%', calcularTaxa(5, 1000), 1);
-confere('líquido do débito 05/10 = 1.221,40', 124000 - calcularTaxa(124000, 150), 122140);
+titulo('1. Leitura dos arquivos');
+confere('taxas: 4 linhas, sem erros',     [count($taxas), $lidoTaxas['erros']],       [4, []]);
+confere('feriados: 6 linhas, sem erros',  [count($feriados), $lidoFeriados['erros']], [6, []]);
+confere('vendas: 13 linhas, sem erros',   [count($vendas), $lidoVendas['erros']],     [13, []]);
+
+titulo('2. Conversão e validação');
+confere('1240.00 vira 124000 centavos',   paraCentavos('1240.00'), 124000);
+confere('-79.90 vira -7990 centavos',     paraCentavos('-79.90'),  -7990);
+confere('5.5 vira 550 centavos',          paraCentavos('5.5'),     550);
+confere('abc é inválido',                 paraCentavos('abc'),     null);
+confere('2026-10-05 é data válida',       dataValida('2026-10-05'), true);
+confere('2026-02-30 não existe',          dataValida('2026-02-30'), false);
+confere('05/10/2026 está no formato errado', dataValida('05/10/2026'), false);
+confere('3 é inteiro',                    inteiroValido('3'),   true);
+confere('1.5 não é inteiro',              inteiroValido('1.5'), false);
+
+titulo('3. Taxa');
+confere('débito 06/10 usa 1,50% (último dia)', taxaVigente($taxas, 'DEBITO', '2026-10-06')['taxa'], 150);
+confere('débito 07/10 usa 1,99%',              taxaVigente($taxas, 'DEBITO', '2026-10-07')['taxa'], 199);
+confere('venda de 2025 não tem taxa',          taxaVigente($taxas, 'DEBITO', '2025-01-01'), null);
+confere('1.510,00 a 1,99% = 30,05',            calcularTaxa(151000, 199), 3005);
+confere('860,00 a 1,99% = 17,11',              calcularTaxa(86000, 199),  1711);
+confere('meio centavo exato sobe',             calcularTaxa(5, 1000),     1);
+
+titulo('4. Datas');
+confere('sábado 10/10 não é dia útil',    ehDiaUtil('2026-10-10', $feriados), false);
+confere('feriado 12/10 não é dia útil',   ehDiaUtil('2026-10-12', $feriados), false);
+confere('05/10 + 30 dias = 04/11',        somarDias('2026-10-05', 30), '2026-11-04');
+confere('sábado 10/10 empurra para 13/10', proximoDiaUtil('2026-10-10', $feriados), '2026-10-13');
+confere('débito: conta só dias úteis',    dataRepasse('2026-10-09', 1, 'DIAS_UTEIS', $feriados), '2026-10-13');
+confere('crédito: soma e empurra',        dataRepasse('2026-10-08', 30, 'DIAS_CORRIDOS', $feriados), '2026-11-09');
+
+titulo('5. Agenda');
+$teste = gerarAgenda([['data' => '2026-10-08', 'modalidade' => 'CREDITO_PARCELADO', 'valor' => 10000, 'parcelas' => 3]], $taxas, $feriados);
+confere('13 vendas viram 15 recebíveis',  count($agenda), 15);
+confere('agenda em ordem de data',        $agenda[0]['data_prevista'], '2026-10-06');
+confere('R$ 100,00 em 3x: sobra na 1ª',   array_column($teste, 'bruto'), [3334, 3333, 3333]);
+
+titulo('6. Cenários do desafio');
+$c1 = acharRecebivel($agenda, '2026-10-05', 'DEBITO');
+$c2 = acharRecebivel($agenda, '2026-10-07', 'DEBITO');
+$c3 = acharRecebivel($agenda, '2026-10-08', 'DEBITO');
+$c4a = acharRecebivel($agenda, '2026-10-09', 'DEBITO');
+$c4b = acharRecebivel($agenda, '2026-10-10', 'DEBITO');
+$c5 = acharRecebivel($agenda, '2026-10-05', 'CREDITO');
+$c6 = acharRecebivel($agenda, '2026-10-08', 'CREDITO_PARCELADO', 1);
+$c7a = acharRecebivel($agenda, '2026-10-08', 'CREDITO_PARCELADO', 2);
+$c7b = acharRecebivel($agenda, '2026-10-08', 'CREDITO_PARCELADO', 3);
+
+confere('C1 débito 05/10: cai 06/10, taxa 18,60, líquido 1.221,40',
+    [$c1['data_prevista'], $c1['taxa'], $c1['liquido']], ['2026-10-06', 1860, 122140]);
+confere('C2 débito 07/10: taxa 1,99%, R$ 30,05, líquido 1.479,95',
+    [$c2['taxa_percentual'], $c2['taxa'], $c2['liquido']], [199, 3005, 147995]);
+confere('C3 débito 08/10: previsto 842,89 em 09/10',
+    [$c3['data_prevista'], $c3['liquido']], ['2026-10-09', 84289]);
+confere('C4 débitos 09/10 e 10/10: os dois caem 13/10, soma 3.626,37',
+    [$c4a['data_prevista'], $c4b['data_prevista'], $c4a['liquido'] + $c4b['liquido']], ['2026-10-13', '2026-10-13', 362637]);
+confere('C5 crédito 05/10: cai 04/11, líquido 871,20',
+    [$c5['data_prevista'], $c5['liquido']], ['2026-11-04', 87120]);
+confere('C6 1ª parcela cai 09/11',
+    $c6['data_prevista'], '2026-11-09');
+confere('C7 parcelas 2 e 3: R$ 573,00 em 07/12 e 06/01/2027',
+    [$c7a['liquido'], $c7a['data_prevista'], $c7b['liquido'], $c7b['data_prevista']], [57300, '2026-12-07', 57300, '2027-01-06']);
