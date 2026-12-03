@@ -45,3 +45,11 @@ confere('débito 06/10 ainda usa 1,50%', taxaVigente($taxas, 'DEBITO', '2026-10-
 confere('débito 07/10 usa 1,99%', taxaVigente($taxas, 'DEBITO', '2026-10-07')['taxa'], 199);
 confere('crédito 08/10 usa 3,20%', taxaVigente($taxas, 'CREDITO', '2026-10-08')['taxa'], 320);
 confere('venda de 2025 não tem taxa', taxaVigente($taxas, 'DEBITO', '2025-01-01'), null);
+
+echo "\n--- calcularTaxa ---\n";
+confere('débito 05/10: 1.240,00 a 1,50% = 18,60', calcularTaxa(124000, 150), 1860);
+confere('débito 07/10: 1.510,00 a 1,99% = 30,05', calcularTaxa(151000, 199), 3005);
+confere('débito 08/10: 860,00 a 1,99% = 17,11', calcularTaxa(86000, 199), 1711);
+confere('crédito 05/10: 900,00 a 3,20% = 28,80', calcularTaxa(90000, 320), 2880);
+confere('meio centavo exato sobe: 0,05 a 10%', calcularTaxa(5, 1000), 1);
+confere('líquido do débito 05/10 = 1.221,40', 124000 - calcularTaxa(124000, 150), 122140);

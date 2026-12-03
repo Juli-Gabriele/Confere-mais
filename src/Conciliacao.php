@@ -55,3 +55,37 @@ function taxaVigente(array $taxas, string $modalidade, string $dataVenda): ?arra
     }
     return null;
 }
+function calcularTaxa(int $valorCentavos, int $taxaCentesimos): int {
+    return intdiv($valorCentavos * $taxaCentesimos + 5000, 10000);
+}
+
+function carregarFeriados(string $arquivo): array {
+    $lido = lerArquivoCsv($arquivo, ['data', 'descricao']);
+    $feriados = [];
+    $erros = $lido['erros'];
+
+    foreach ($lido['linhas'] as $linha) {
+        if (!dataValida($linha['data'])) {
+            $erros[] = "feriados.csv, linha {$linha['_linhas']}: data \"{$linha['data']}\" inválida.";
+            continue;
+        }
+        $feriados[$linha['data']] = $linha['descricao'];
+    }
+
+    return ['feriados' => $feriados, 'erros' => $erros];
+}
+function ehDiaUtil(string $data, array $feriados): bool {
+    $diaDaSemana = (int) date('N', strtotime($data));
+    return $diaDaSemana <= 5 && !isset($feriados[$data]);
+}
+
+function somarDias(string $data, int $dias): string {
+    return date('Y-m-d', strtotime("$data +$dias days"));
+}
+
+function proximoDiaUtil(string $data, array $feriados): string {
+    while (!ehDiaUtil($data, $feriados)) {
+        $data = somarDias($data, 1);
+    }
+    return $data;
+}
