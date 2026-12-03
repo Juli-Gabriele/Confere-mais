@@ -89,3 +89,87 @@ function proximoDiaUtil(string $data, array $feriados): string {
     }
     return $data;
 }
+
+function dataRepasse(string $dataVenda, int $prazo, string $tipoPrazo, array $feriados): string {
+    if ($tipoPrazo === 'DIAS_UTEIS') {
+        $data = $dataVenda;
+        $contados = 0;
+        while ($contados < $prazo) {
+            $data = somarDias($data, 1);
+            if (ehDiaUtil($data, $feriados)) {
+                $contados++;
+            }
+        }
+        return $data;
+    }
+
+    return proximoDiaUtil(somarDias($dataVenda, $prazo), $feriados);
+}
+
+function carregarVendas(string $arquivo, array $taxas): array {
+    $lido = lerArquivoCsv($arquivo, ['data', 'modalidade', 'valor_bruto', 'parcelas']);
+    $vendas = [];
+    $erros = $lido['erros'];
+
+    foreach ($lido['linhas'] as $linha) {
+        $onde = "vendas.csv, linha {$linha['_linhas']}";
+        $valor = paraCentavos($linha['valor_bruto']);
+
+        if (!dataValida($linha['data'])) {
+            $erros[] = "$onde: data \"{$linha['data']}\" inválida.";
+            continue;
+        }
+        if (taxaVigente($taxas, $linha['modalidade'], $linha['data']) === null) {
+            $erros[] = "$onde: não há taxa de \"{$linha['modalidade']}\" no contrato para {$linha['data']}.";
+            continue;
+        }
+        if ($valor === null || $valor <= 0) {
+            $erros[] = "$onde: valor \"{$linha['valor_bruto']}\" deve ser um número positivo.";
+            continue;
+        }
+        if (!inteiroValido($linha['parcelas']) || (int) $linha['parcelas'] < 1) {
+            $erros[] = "$onde: parcelas \"{$linha['parcelas']}\" deve ser 1 ou mais.";
+            continue;
+        }
+
+        $vendas[] = [
+            'data'       => $linha['data'],
+            'modalidade' => $linha['modalidade'],
+            'valor'      => $valor,
+            'parcelas'   => (int) $linha['parcelas'],
+        ];
+    }
+
+    return ['vendas' => $vendas, 'erros' => $erros];
+}
+function gerarAgenda(array $vendas, array $taxas, array $feriados): array {
+    $agenda = [];
+
+    foreach ($vendas as $venda) {
+        $contrato = taxaVigente($taxas, $venda['modalidade'], $venda['data']);
+
+        $base = intdiv($venda['valor'], $venda['parcelas']);
+        $sobra = $venda['valor'] - $base * $venda['parcelas'];
+
+        for ($n = 1; $n <= $venda['parcelas']; $n++) {
+            $bruto = $n === 1 ? $base + $sobra : $base;
+            $prazo = $contrato['prazo'] * $n;
+            $taxa = calcularTaxa($bruto, $contrato['taxa']);
+
+            $agenda[] = [
+                'data_venda'      => $venda['data'],
+                'modalidade'      => $venda['modalidade'],
+                'parcela'         => $n,
+                'total_parcelas'  => $venda['parcelas'],
+                'data_prevista'   => dataRepasse($venda['data'], $prazo, $contrato['tipo_prazo'], $feriados),
+                'bruto'           => $bruto,
+                'taxa_percentual' => $contrato['taxa'],
+                'taxa'            => $taxa,
+                'liquido'         => $bruto - $taxa,
+            ];
+        }
+    }
+
+    usort($agenda, fn($a, $b) => $a['data_prevista'] <=> $b['data_prevista']);
+    return $agenda;
+}
