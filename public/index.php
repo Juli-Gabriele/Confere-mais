@@ -135,6 +135,10 @@ if ($atrasados) {
             <h1>Confere+</h1>
             <p>Conferência da maquininha</p>
         </div>
+        <nav class="menu">
+            <a href="index.php" class="ativa">Conferência do cartão</a>
+            <a href="calculadora.php">Calculadora de preço</a>
+        </nav>
         <form method="get" class="data">
             <label for="hoje">Conferir até o dia</label>
             <input type="date" id="hoje" name="hoje" value="<?= h($hoje) ?>">

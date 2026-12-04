@@ -95,3 +95,41 @@ td.origem { white-space: normal; min-width: 220px; }
     main { padding: 16px 14px 48px; }
     .cartoes { grid-template-columns: 1fr; }
 }
+
+/* Menu entre as duas telas */
+.menu { display: flex; gap: 6px; flex-wrap: wrap; }
+.menu a { padding: 6px 14px; border-radius: 999px; color: #475569; text-decoration: none; font-size: 14px; }
+.menu a:hover { background: #f1f5f9; }
+.menu a.ativa { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+.faixa.simulacao { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+
+/* Calculadora */
+.canais { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.canal, .cadastro { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); padding: 20px; }
+.canal h3 { font-size: 18px; }
+.deixa { margin: 0 0 16px; }
+.deixa strong { font-size: 22px; }
+.rotulo { margin: 12px 0 6px; font-size: 13px; color: #64748b; }
+
+.barra { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #f1f5f9; }
+.partes { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14px; }
+.partes li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.partes li.sobra { font-weight: 600; border-top: 1px solid #f1f5f9; margin-top: 4px; padding-top: 6px; }
+.partes i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.partes b { margin-left: auto; font-weight: inherit; font-variant-numeric: tabular-nums; }
+
+.simular { margin-top: 16px; }
+.simular summary, .cadastro summary { cursor: pointer; color: #2563eb; font-size: 14px; }
+.campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.campos label, .alvo label, fieldset > label { display: grid; gap: 4px; font-size: 13px; color: #475569; }
+.campos input, .alvo input, .linha input, fieldset > label input { width: 100%; }
+.alvo { margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+.alvo p { margin: 8px 0 0; }
+.acoes { display: flex; gap: 8px; align-items: center; margin: 16px 0 0; }
+
+.cadastro summary { font-size: 16px; }
+.cadastro form { margin-top: 12px; }
+.cadastro fieldset { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; }
+.cadastro legend { font-weight: 600; padding: 0 6px; }
+.linha { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 8px; }
+.dica { font-size: 13px; color: #64748b; margin: 0 0 12px; }
