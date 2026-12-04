@@ -212,6 +212,10 @@ function classificarLancamento(string $historico): string {
     };
 }
 
+function extratoAte(array $extrato, string $hoje): array {
+    return array_values(array_filter($extrato, fn($l) => $l['data'] <= $hoje));
+}
+
 // ===== Conciliação =====
 
 function conciliar(array $agenda, array $extrato, string $hoje, int $tolerancia = 5): array {
