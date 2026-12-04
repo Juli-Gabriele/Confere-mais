@@ -185,3 +185,13 @@ confere('margem mínima configurável: com 10% o PedeJá sai do alerta',     $ti
 $prejuizo = $cenario;
 $prejuizo['canais'][1]['preco'] = 10.0;
 confere('canal no prejuízo: alerta de negativo, sem repetir o de margem', $tiposDeAlerta($prejuizo), ['negativa Aplicativo PedeJá', 'pro_labore']);
+
+$semEntrega = simular($cenario, [1 => ['taxas_fixas' => ['Entrega Grátis' => '0']]]);
+$mesSemEntrega = resultadoMes($semEntrega);
+confere('C6 PedeJá sem Entrega Grátis: R$ 5,71 por lanche; resultado 4.778,80',
+    [round(contribuicao($semEntrega['produto'], $semEntrega['canais'][1])['valor'], 2), round($mesSemEntrega['resultado'], 2)], [5.71, 4778.8]);
+confere('C6 alerta de pró-labore desaparece',      in_array('pro_labore', array_column(alertas($semEntrega), 'tipo')), false);
+confere('C7 Balcão com volume 0: resultado −4.509,20', round(resultadoMes(simular($cenario, [0 => ['volume' => '0']]))['resultado'], 2), -4509.2);
+confere('simular não muda o cenário original',     $cenario['canais'][1]['taxas_fixas']['Entrega Grátis'], 2.5);
+confere('simular ignora texto, negativo e taxa inexistente',
+    simular($cenario, [0 => ['preco' => 'abc', 'volume' => '-5', 'taxas_fixas' => ['Inventada' => '9']]]), $cenario);

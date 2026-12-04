@@ -102,3 +102,27 @@ function alertas(array $cenario): array {
     }
     return $alertas;
 }
+
+// Muda preço, volume ou taxas de uma cópia do cenário; o original fica intacto.
+// $mudancas vem do formulário: [índice do canal => ['preco' => '20', 'taxas_fixas' => ['Entrega Grátis' => '0']]].
+// Só aceita número >= 0 em campos que já existem; o resto é ignorado.
+function simular(array $cenario, array $mudancas): array {
+    $valido = fn($v) => is_numeric($v) && $v >= 0;
+    foreach ($cenario['canais'] as $i => $canal) {
+        $m = $mudancas[$i] ?? [];
+        foreach (['preco', 'volume'] as $campo) {
+            if ($valido($m[$campo] ?? null)) {
+                $canal[$campo] = (float) $m[$campo];
+            }
+        }
+        foreach (['taxas_percentuais', 'taxas_fixas'] as $lista) {
+            foreach ($canal[$lista] as $nome => $valor) {
+                if ($valido($m[$lista][$nome] ?? null)) {
+                    $canal[$lista][$nome] = (float) $m[$lista][$nome];
+                }
+            }
+        }
+        $cenario['canais'][$i] = $canal;
+    }
+    return $cenario;
+}
