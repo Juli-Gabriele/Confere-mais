@@ -144,9 +144,12 @@ function textoDigitado($valor): string {
     return is_scalar($valor) ? trim((string) $valor) : '';
 }
 
-// Aceita "22,50" e "22.50". shortcut: não entende milhar ("1.234,56"); trocar se o lojista digitar assim.
+// Aceita "22,50", "22.50" e "1.234,56". Com vírgula, ela é o decimal e os pontos são milhar.
 function numeroDigitado($valor): ?float {
-    $texto = str_replace(',', '.', textoDigitado($valor));
+    $texto = textoDigitado($valor);
+    if (str_contains($texto, ',')) {
+        $texto = str_replace(['.', ','], ['', '.'], $texto);
+    }
     return is_numeric($texto) && $texto >= 0 ? (float) $texto : null;
 }
 

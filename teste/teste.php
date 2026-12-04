@@ -27,7 +27,8 @@ function acharRecebivel(array $agenda, string $data, string $modalidade, int $pa
 
 // ===== Dados do desafio =====
 
-$pasta = __DIR__ . '/../dados';
+// Cópia dos dados do desafio: a tela pode trocar os arquivos de dados/ sem quebrar os testes.
+$pasta = __DIR__ . '/dados';
 
 $lidoTaxas    = carregarTaxas("$pasta/taxas.csv");
 $lidoFeriados = carregarFeriados("$pasta/feriados.csv");
@@ -227,3 +228,5 @@ confere('simular aceita vírgula: preço "26,50"',  simular($cenario, [1 => ['pr
 confere('formulário malformado não quebra: dá erros, sem aviso do PHP',
     count(cenarioDoFormulario(['produto' => ['x'], 'ficha' => 'abc', 'canais' => ['abc', ['nome' => ['x']]]])['erros']), 5);
 confere('simulação malformada é ignorada',  simular($cenario, ['abc', [ 'preco' => ['1'], 'taxas_fixas' => 'x']]), $cenario);
+confere('números digitados: "22,50", "22.50", "1.234,56", "2800", "", "-1", "abc"',
+    array_map('numeroDigitado', ['22,50', '22.50', '1.234,56', '2800', '', '-1', 'abc']), [22.5, 22.5, 1234.56, 2800.0, null, null, null]);
