@@ -75,3 +75,12 @@ function resultadoMes(array $cenario): array {
         'falta_pro_labore'   => max(0.0, $cenario['pro_labore'] - $resultado),
     ];
 }
+
+// Regra 6. Devolve null se as taxas somam 100% ou mais: nenhum preço resolve.
+function precoNecessario(array $produto, array $canal, float $alvo): ?float {
+    $taxas = array_sum($canal['taxas_percentuais']) / 100;
+    if ($taxas >= 1) {
+        return null;
+    }
+    return ($alvo + taxaFixaPorItem($canal) + custoProduto($produto, $canal)) / (1 - $taxas);
+}

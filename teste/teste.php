@@ -173,3 +173,8 @@ confere('raio-x: preço zero não divide por zero', raioX($cenario['produto'], [
 $mes = resultadoMes($cenario);
 confere('C4 mês: contribuição 9.928,80; custos 7.400,00; resultado 2.528,80; falta 1.471,20 do pró-labore',
     array_map(fn($v) => round($v, 2), $mes), ['contribuicao_total' => 9928.8, 'custos_fixos' => 7400.0, 'resultado' => 2528.8, 'falta_pro_labore' => 1471.2]);
+
+$precoApp = precoNecessario($cenario['produto'], $app, 11.73);
+confere('C5 PedeJá: para deixar R$ 11,73 precisa cobrar R$ 37,35', round($precoApp, 2), 37.35);
+confere('C5 conferência: nesse preço sobra R$ 11,73',  round(contribuicao($cenario['produto'], ['preco' => $precoApp] + $app)['valor'], 2), 11.73);
+confere('taxas de 100% ou mais: não há preço',          precoNecessario($cenario['produto'], ['taxas_percentuais' => ['Tudo' => 100.0]] + $app, 5), null);
