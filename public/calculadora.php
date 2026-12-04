@@ -57,17 +57,26 @@ function porcento(float $valor): string {
     return number_format($valor, 1, ',', '.') . '%';
 }
 
-// Legenda de cada parte do raio-x, montada com os números do próprio canal.
-function explicaParte(string $parte, array $canal): string {
-    $itens = $canal['itens_por_pedido'];
-    return match (true) {
-        $parte === 'Custo do produto'                 => 'ingredientes da ficha + embalagem de ' . dinheiro($canal['embalagem']),
-        $parte === 'Sobra'                            => 'paga os custos fixos e o seu pró-labore',
-        isset($canal['taxas_percentuais'][$parte])    => campo($canal['taxas_percentuais'][$parte]) . '% do preço',
-        isset($canal['taxas_fixas'][$parte])          => dinheiro($canal['taxas_fixas'][$parte]) . ' por pedido'
-                                                         . ($itens > 1 ? ', dividido por ' . campo($itens) . ' itens' : ''),
-        default                                       => '',
-    };
+// O que é cada parte do raio-x, em palavras de comerciante. Taxa com outro nome usa a explicação genérica do tipo dela.
+function glossario(array $canais): array {
+    $conhecidas = [
+        'imposto'          => 'A parte do preço que vai para o governo em cada venda.',
+        'cartão ou pix'    => 'O que a maquininha ou o banco cobra para receber o pagamento do cliente.',
+        'comissão'         => 'A parte de cada venda que o aplicativo fica por mostrar a sua loja e trazer o pedido.',
+        'pagamento online' => 'O que o aplicativo cobra quando o cliente paga pelo próprio app.',
+        'entrega grátis'   => 'O que você paga ao aplicativo em cada pedido para o cliente não pagar a entrega.',
+    ];
+    $termos = ['Custo do produto' => 'O que você gasta para fazer o lanche: os ingredientes da ficha técnica mais a embalagem daquele canal.'];
+    foreach ($canais as $canal) {
+        foreach (array_keys($canal['taxas_percentuais']) as $nome) {
+            $termos[$nome] ??= $conhecidas[mb_strtolower($nome)] ?? 'Taxa cobrada em porcentagem sobre o preço de cada lanche.';
+        }
+        foreach (array_keys($canal['taxas_fixas']) as $nome) {
+            $termos[$nome] ??= $conhecidas[mb_strtolower($nome)] ?? 'Valor cobrado em cada pedido, dividido pelos lanches do pedido.';
+        }
+    }
+    $termos['Sobra para você'] = 'O que fica de cada lanche depois de pagar o produto e as taxas. É dessa sobra que saem o aluguel, a energia, o funcionário e o seu pró-labore.';
+    return $termos;
 }
 
 // Valor para dentro de um campo: 22.0 → "22", 2.5 → "2,5".
@@ -182,9 +191,7 @@ $cores = ['#64748b', '#f59e0b', '#fb923c', '#f97316', '#ea580c', '#c2410c', '#9a
                             <?php $n = 0; foreach ($porCanal[$i]['raio_x'] as $parte => $fracao): ?>
                                 <li class="<?= $parte === 'Sobra' ? 'sobra' : '' ?>">
                                     <i style="background: <?= $parte === 'Sobra' ? '#16a34a' : $cores[$n++ % count($cores)] ?>"></i>
-                                    <?= $parte === 'Sobra' ? 'Sobra para você' : h($parte) ?>
-                                    <small><?= h(explicaParte($parte, $canal)) ?></small>
-                                    <b class="<?= $fracao < 0 ? 'vermelho' : '' ?>"><?= dinheiro($fracao) ?></b>
+                                    <?= $parte === 'Sobra' ? 'Sobra para você' : h($parte) ?>                                    <b class="<?= $fracao < 0 ? 'vermelho' : '' ?>"><?= dinheiro($fracao) ?></b>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
@@ -216,6 +223,15 @@ $cores = ['#64748b', '#f59e0b', '#fb923c', '#f97316', '#ea580c', '#c2410c', '#9a
                     </div>
                 </article>
             <?php endforeach; ?>
+            <aside class="glossario">
+                <h3>O que é cada parte</h3>
+                <dl>
+                    <?php foreach (glossario($cenario['canais']) as $termo => $explicacao): ?>
+                        <dt><?= h($termo) ?></dt>
+                        <dd><?= h($explicacao) ?></dd>
+                    <?php endforeach; ?>
+                </dl>
+            </aside>
         </div>
         <p class="acoes">
             <button class="botao">Calcular</button>
