@@ -1,0 +1,17 @@
+{
+  "produto": {
+    "nome": "X-Burguer",
+    "ficha": { "Pão": 1.20, "Hambúrguer 150 g": 4.80, "Queijo": 1.10, "Alface e tomate": 0.60, "Molho": 0.40 }
+  },
+  "canais": [
+    { "nome": "Balcão", "preco": 22.00, "embalagem": 0.30, "volume": 600, "itens_por_pedido": 1,
+      "taxas_percentuais": { "Imposto": 6.0, "Cartão ou Pix": 2.5 },
+      "taxas_fixas": {} },
+    { "nome": "Aplicativo PedeJá", "preco": 24.00, "embalagem": 1.50, "volume": 900, "itens_por_pedido": 1,
+      "taxas_percentuais": { "Imposto": 6.0, "Comissão": 27.0, "Pagamento online": 3.2 },
+      "taxas_fixas": { "Entrega Grátis": 2.50 } }
+  ],
+  "custos_fixos": { "Aluguel": 2800.00, "Energia e gás": 1400.00, "Funcionário": 3200.00 },
+  "pro_labore": 4000.00,
+  "margem_minima": 20.0
+}
