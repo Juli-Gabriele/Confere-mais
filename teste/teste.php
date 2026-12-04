@@ -163,3 +163,9 @@ confere('C2 Balcão: R$ 11,73 por lanche (53,3%)',  [round($cBalcao['valor'], 2)
 confere('C3 PedeJá: R$ 3,21 por lanche (13,4%)',   [round($cApp['valor'], 2), round($cApp['percentual'], 1)], [3.21, 13.4]);
 confere('PedeJá: comissão de 27% = R$ 6,48',        round($cApp['taxas']['Comissão'], 2), 6.48);
 confere('precisão total: PedeJá não arredonda antes', round($cApp['valor'], 3), 3.212);
+
+$rx = raioX($cenario['produto'], $app);
+confere('raio-x PedeJá: de cada R$ 1, 40 centavos são custo, 27 comissão, 13 sobram',
+    [round($rx['Custo do produto'], 2), round($rx['Comissão'], 2), round($rx['Entrega Grátis'], 2), round($rx['Sobra'], 2)], [0.4, 0.27, 0.1, 0.13]);
+confere('raio-x: as partes somam R$ 1',          round(array_sum($rx), 10), 1.0);
+confere('raio-x: preço zero não divide por zero', raioX($cenario['produto'], ['preco' => 0] + $app), []);

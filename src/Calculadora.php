@@ -43,3 +43,18 @@ function contribuicao(array $produto, array $canal): array {
         'percentual' => $canal['preco'] > 0 ? $valor / $canal['preco'] * 100 : 0.0,
     ];
 }
+
+// Quanto de cada R$ 1 do preço vai para cada parte. As partes somam 1.
+function raioX(array $produto, array $canal): array {
+    if ($canal['preco'] <= 0) {
+        return [];
+    }
+    $c = contribuicao($produto, $canal);
+    $partes = ['Custo do produto' => $c['custo']] + $c['taxas'];
+    foreach ($canal['taxas_fixas'] as $nome => $valor) {
+        $partes[$nome] = $valor / $canal['itens_por_pedido'];
+    }
+    $partes['Sobra'] = $c['valor'];
+
+    return array_map(fn($v) => $v / $canal['preco'], $partes);
+}
