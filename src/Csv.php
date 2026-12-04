@@ -9,9 +9,17 @@ $nome = basename($arquivo);
 
     $linhas = fopen($arquivo, 'r');
     $cabecalho = fgetcsv($linhas, 0,",", '"', '');
+    if ($cabecalho !== false) {
+        // O Excel ("CSV UTF-8") grava uma marca invisível (BOM) no começo do arquivo.
+        $cabecalho[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $cabecalho[0]);
+    }
     if($cabecalho === false || array_map('trim', $cabecalho) !== $colunas) {
         fclose($linhas);
-        return ['linhas' => [], 'erros' => ["$nome: a primeira linha deveria ser " . implode(',', $colunas) . "."]];
+        // O Excel em português separa as colunas com ";".
+        $motivo = $cabecalho !== false && count($cabecalho) === 1 && str_contains((string) $cabecalho[0], ';')
+            ? 'as colunas estão separadas por ponto e vírgula; salve o arquivo como CSV separado por vírgula'
+            : 'a primeira linha deveria ser ' . implode(',', $colunas);
+        return ['linhas' => [], 'erros' => ["$nome: $motivo."]];
     }
    $resultado = [];
    $erros = [];
