@@ -126,3 +126,85 @@ function simular(array $cenario, array $mudancas): array {
     }
     return $cenario;
 }
+
+// ===== Formulário de cadastro =====
+
+// Aceita "22,50" e "22.50". shortcut: não entende milhar ("1.234,56"); trocar se o lojista digitar assim.
+function numeroDigitado($texto): ?float {
+    $texto = str_replace(',', '.', trim((string) $texto));
+    return is_numeric($texto) && $texto >= 0 ? (float) $texto : null;
+}
+
+// Linhas [['nome' => 'Pão', 'valor' => '1,20'], ...] viram ['Pão' => 1.2]. Nome em branco = linha removida.
+function listaDigitada(array $linhas, string $onde, array &$erros): array {
+    $lista = [];
+    foreach ($linhas as $linha) {
+        $nome = trim((string) ($linha['nome'] ?? ''));
+        if ($nome === '') {
+            continue;
+        }
+        $valor = numeroDigitado($linha['valor'] ?? '');
+        if ($valor === null) {
+            $erros[] = "$onde, \"$nome\": valor inválido.";
+            continue;
+        }
+        $lista[$nome] = $valor;
+    }
+    return $lista;
+}
+
+function cenarioDoFormulario(array $form): array {
+    $erros = [];
+    $numero = function (string $rotulo, $texto) use (&$erros): float {
+        $valor = numeroDigitado($texto);
+        if ($valor === null) {
+            $erros[] = "$rotulo: valor inválido.";
+        }
+        return $valor ?? 0.0;
+    };
+
+    $cenario = [
+        'produto' => [
+            'nome'  => trim((string) ($form['produto'] ?? '')),
+            'ficha' => listaDigitada($form['ficha'] ?? [], 'Ficha técnica', $erros),
+        ],
+        'canais'        => [],
+        'custos_fixos'  => listaDigitada($form['custos_fixos'] ?? [], 'Custos fixos', $erros),
+        'pro_labore'    => $numero('Pró-labore', $form['pro_labore'] ?? ''),
+        'margem_minima' => $numero('Margem mínima', $form['margem_minima'] ?? ''),
+    ];
+
+    foreach ($form['canais'] ?? [] as $canal) {
+        $nome = trim((string) ($canal['nome'] ?? ''));
+        if ($nome === '') {
+            continue;
+        }
+        $novo = [
+            'nome'              => $nome,
+            'preco'             => $numero("$nome, preço", $canal['preco'] ?? ''),
+            'embalagem'         => $numero("$nome, embalagem", $canal['embalagem'] ?? ''),
+            'volume'            => $numero("$nome, volume", $canal['volume'] ?? ''),
+            'itens_por_pedido'  => $numero("$nome, itens por pedido", $canal['itens_por_pedido'] ?? ''),
+            'taxas_percentuais' => listaDigitada($canal['taxas_percentuais'] ?? [], "$nome, taxas %", $erros),
+            'taxas_fixas'       => listaDigitada($canal['taxas_fixas'] ?? [], "$nome, taxas fixas", $erros),
+        ];
+        if ($novo['itens_por_pedido'] < 1) {
+            $erros[] = "$nome, itens por pedido: precisa ser pelo menos 1.";
+        }
+        if ($novo['preco'] <= 0) {
+            $erros[] = "$nome, preço: precisa ser maior que zero.";
+        }
+        $cenario['canais'][] = $novo;
+    }
+
+    if ($cenario['produto']['nome'] === '') {
+        $erros[] = 'Informe o nome do produto.';
+    }
+    if (!$cenario['produto']['ficha']) {
+        $erros[] = 'A ficha técnica precisa de pelo menos um item.';
+    }
+    if (!$cenario['canais']) {
+        $erros[] = 'Cadastre pelo menos um canal.';
+    }
+    return ['cenario' => $cenario, 'erros' => $erros];
+}

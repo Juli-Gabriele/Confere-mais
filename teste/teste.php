@@ -195,3 +195,31 @@ confere('C7 Balcão com volume 0: resultado −4.509,20', round(resultadoMes(sim
 confere('simular não muda o cenário original',     $cenario['canais'][1]['taxas_fixas']['Entrega Grátis'], 2.5);
 confere('simular ignora texto, negativo e taxa inexistente',
     simular($cenario, [0 => ['preco' => 'abc', 'volume' => '-5', 'taxas_fixas' => ['Inventada' => '9']]]), $cenario);
+
+$linhas = fn(array $lista) => array_map(fn($n, $v) => ['nome' => $n, 'valor' => (string) $v], array_keys($lista), $lista);
+$formulario = [
+    'produto' => 'X-Burguer',
+    'ficha'   => [...$linhas($cenario['produto']['ficha']), ['nome' => '', 'valor' => '']],
+    'canais'  => [...array_map(fn($c) => [
+        'nome' => $c['nome'], 'preco' => str_replace('.', ',', (string) $c['preco']), 'embalagem' => (string) $c['embalagem'],
+        'volume' => (string) $c['volume'], 'itens_por_pedido' => (string) $c['itens_por_pedido'],
+        'taxas_percentuais' => $linhas($c['taxas_percentuais']), 'taxas_fixas' => $linhas($c['taxas_fixas']),
+    ], $cenario['canais']), ['nome' => '']],
+    'custos_fixos'  => $linhas($cenario['custos_fixos']),
+    'pro_labore'    => '4000',
+    'margem_minima' => '20',
+];
+$lido = cenarioDoFormulario($formulario);
+confere('cadastro: formulário com os dados do desafio dá o mesmo resultado do mês',
+    [$lido['erros'], round(resultadoMes($lido['cenario'])['resultado'], 2)], [[], 2528.8]);
+confere('cadastro: linha com nome em branco é ignorada', [count($lido['cenario']['produto']['ficha']), count($lido['cenario']['canais'])], [5, 2]);
+
+$ruim = $formulario;
+$ruim['ficha'][0]['valor'] = 'um real';
+$ruim['canais'][0]['itens_por_pedido'] = '0';
+$ruim['pro_labore'] = '-10';
+confere('cadastro: avisa cada valor inválido', cenarioDoFormulario($ruim)['erros'], [
+    'Ficha técnica, "Pão": valor inválido.',
+    'Pró-labore: valor inválido.',
+    'Balcão, itens por pedido: precisa ser pelo menos 1.',
+]);
