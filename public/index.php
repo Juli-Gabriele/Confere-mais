@@ -32,7 +32,7 @@ $lidoExtrato  = carregarExtrato("$pasta/extrato.csv");
 $erros = array_merge($lidoTaxas['erros'], $lidoFeriados['erros'], $lidoVendas['erros'], $lidoExtrato['erros']);
 
 $agenda      = gerarAgenda($lidoVendas['vendas'], $lidoTaxas['taxas'], $lidoFeriados['feriados']);
-$extrato     = $lidoExtrato['extrato'];
+$extrato     = extratoAte($lidoExtrato['extrato'], $hoje);
 $conciliacao = conciliar($agenda, $extrato, $hoje);
 $total       = resumo($lidoVendas['vendas'], $agenda, $extrato, $conciliacao);
 
