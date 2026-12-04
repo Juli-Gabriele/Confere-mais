@@ -133,3 +133,8 @@ td.origem { white-space: normal; min-width: 220px; }
 .cadastro legend { font-weight: 600; padding: 0 6px; }
 .linha { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 8px; }
 .dica { font-size: 13px; color: #64748b; margin: 0 0 12px; }
+
+/* Legenda de cada parte do raio-x, à direita, antes do valor */
+.partes small { margin-left: auto; font-size: 12px; color: #94a3b8; text-align: right; }
+.partes small + b { margin-left: 12px; min-width: 64px; text-align: right; }
+.partes li.sobra small { font-weight: normal; }

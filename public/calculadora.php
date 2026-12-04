@@ -57,6 +57,19 @@ function porcento(float $valor): string {
     return number_format($valor, 1, ',', '.') . '%';
 }
 
+// Legenda de cada parte do raio-x, montada com os números do próprio canal.
+function explicaParte(string $parte, array $canal): string {
+    $itens = $canal['itens_por_pedido'];
+    return match (true) {
+        $parte === 'Custo do produto'                 => 'ingredientes da ficha + embalagem de ' . dinheiro($canal['embalagem']),
+        $parte === 'Sobra'                            => 'paga os custos fixos e o seu pró-labore',
+        isset($canal['taxas_percentuais'][$parte])    => campo($canal['taxas_percentuais'][$parte]) . '% do preço',
+        isset($canal['taxas_fixas'][$parte])          => dinheiro($canal['taxas_fixas'][$parte]) . ' por pedido'
+                                                         . ($itens > 1 ? ', dividido por ' . campo($itens) . ' itens' : ''),
+        default                                       => '',
+    };
+}
+
 // Valor para dentro de um campo: 22.0 → "22", 2.5 → "2,5".
 function campo(float $valor): string {
     return str_replace('.', ',', (string) round($valor, 4));
@@ -170,6 +183,7 @@ $cores = ['#64748b', '#f59e0b', '#fb923c', '#f97316', '#ea580c', '#c2410c', '#9a
                                 <li class="<?= $parte === 'Sobra' ? 'sobra' : '' ?>">
                                     <i style="background: <?= $parte === 'Sobra' ? '#16a34a' : $cores[$n++ % count($cores)] ?>"></i>
                                     <?= $parte === 'Sobra' ? 'Sobra para você' : h($parte) ?>
+                                    <small><?= h(explicaParte($parte, $canal)) ?></small>
                                     <b class="<?= $fracao < 0 ? 'vermelho' : '' ?>"><?= dinheiro($fracao) ?></b>
                                 </li>
                             <?php endforeach; ?>
