@@ -212,6 +212,10 @@ function classificarLancamento(string $historico): string {
     };
 }
 
+function vendasAte(array $vendas, string $hoje): array {
+    return array_values(array_filter($vendas, fn($v) => $v['data'] <= $hoje));
+}
+
 function extratoAte(array $extrato, string $hoje): array {
     return array_values(array_filter($extrato, fn($l) => $l['data'] <= $hoje));
 }

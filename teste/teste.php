@@ -93,6 +93,8 @@ confere('diferença de 5 centavos concilia',   conciliar($umaData, $caiu(1005), 
 confere('diferença de 6 centavos diverge',    conciliar($umaData, $caiu(1006), '2026-10-13')['2026-10-06']['status'], 'Divergente');
 confere('não caiu e já venceu: Atrasado',     conciliar($agenda, $extrato, '2026-11-04')['2026-11-04']['status'], 'Atrasado');
 confere('não caiu e não venceu: Pendente',    $conciliacao['2026-11-04']['status'], 'Pendente');
+confere('vendas até 30/09: nenhuma',               count(vendasAte($vendas, '2026-09-30')), 0);
+confere('vendas até 13/10: todas as 13',          count(vendasAte($vendas, '2026-10-13')), 13);
 confere('extrato até 05/10 ignora o que caiu depois', count(extratoAte($extrato, '2026-10-05')), 0);
 confere('extrato até 13/10 tem os 8 lançamentos',     count(extratoAte($extrato, '2026-10-13')), 8);
 confere('conferindo em 05/10, o 09/10 ainda é Pendente',
