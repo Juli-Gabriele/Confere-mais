@@ -1,4 +1,4 @@
-<<?php 
+<?php 
 // ===== Cadastro =====
 
 function carregarCenario(string $arquivo): array {
@@ -10,7 +10,7 @@ function carregarCenario(string $arquivo): array {
 }
 
 function salvarCenario(string $arquivo, array $cenario): void {
-    file_put_contents($arquivo, json_encode($cenario, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    file_put_contents($arquivo, json_encode($cenario, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
 }
 
 // ===== Custos e taxas =====

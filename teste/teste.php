@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../src/Conciliacao.php';
+require_once __DIR__ . '/../src/Calculadora.php';
 
 // ===== Ferramentas do teste =====
 
@@ -133,3 +134,22 @@ $total = resumo($vendas, $agenda, $extrato, $conciliacao);
 confere('C9 resumo: vendido 16.290,00; recebido 7.988,89; tarifas 79,90; a receber 7.720,60; divergente 147,02',
     [$total['vendido'], $total['recebido'], $total['tarifas'], $total['a_receber'], $total['divergente']],
     [1629000, 798889, 7990, 772060, 14702]);
+
+titulo('9. Calculadora');
+['cenario' => $cenario, 'erros' => $errosCenario] = carregarCenario("$pasta/calculadora.json");
+confere('calculadora.json: carrega sem erros',   [$cenario['produto']['nome'], count($cenario['canais']), $errosCenario], ['X-Burguer', 2, []]);
+confere('arquivo que não existe dá erro',        carregarCenario("$pasta/nao_existe.json"),
+    ['cenario' => null, 'erros' => ['nao_existe.json: arquivo não encontrado ou com formato inválido.']]);
+
+$temporario = tempnam(sys_get_temp_dir(), 'cenario');
+file_put_contents($temporario, '{ isso não é json');
+confere('JSON quebrado dá erro',                 carregarCenario($temporario)['cenario'], null);
+
+salvarCenario($temporario, $cenario);
+confere('salvar e carregar devolve o mesmo cenário', carregarCenario($temporario)['cenario'], $cenario);
+confere('salvar mantém os acentos legíveis',     str_contains(file_get_contents($temporario), 'Hambúrguer'), true);
+unlink($temporario);
+
+[$balcao, $app] = $cenario['canais'];
+confere('custo no Balcão: ficha 8,10 + embalagem 0,30',   round(custoProduto($cenario['produto'], $balcao), 2), 8.4);
+confere('custo no PedeJá: ficha 8,10 + embalagem 1,50',   round(custoProduto($cenario['produto'], $app), 2), 9.6);
