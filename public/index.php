@@ -158,7 +158,7 @@ if ($atrasados) {
         <div class="cartao">
             <span>Você vendeu</span>
             <strong><?= reais($total['vendido']) ?></strong>
-            <small>Total anotado</small>
+            <small>Taxas da maquininha: <?= reais($total['taxas']) ?></small>
         </div>
         <div class="cartao">
             <span>Já caiu (repasses)</span>
@@ -259,7 +259,7 @@ if ($atrasados) {
 
     <?php if ($foraDaMaquininha): ?>
         <section class="fora">
-            <h3>Fora da conferência da maquininha <small>(extrato)</small></h3>
+            <h3>Não é da maquininha <small>(fora da conferência)</small></h3>
             <ul>
                 <?php foreach ($foraDaMaquininha as $l): ?>
                     <li><?= dataBr($l['data']) ?> — <?= h($l['historico']) ?> — <?= reais($l['valor']) ?></li>
