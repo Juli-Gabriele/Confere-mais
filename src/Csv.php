@@ -4,14 +4,14 @@
 function lerArquivoCsv(string $arquivo, array $colunas): array {
 $nome = basename($arquivo);
  if(!is_readable($arquivo)) {
-        return ['linhas' => [], 'erros' => [$nome => 'Arquivo não encontrado']];
+        return ['linhas' => [], 'erros' => ["$nome: arquivo não encontrado."]];
     }
 
     $linhas = fopen($arquivo, 'r');
     $cabecalho = fgetcsv($linhas, 0,",", '"', '');
     if($cabecalho === false || array_map('trim', $cabecalho) !== $colunas) {
         fclose($linhas);
-        return ['linhas' => [], 'erros' => [$nome => 'Cabeçalho inválido']];
+        return ['linhas' => [], 'erros' => ["$nome: a primeira linha deveria ser " . implode(',', $colunas) . "."]];
     }
    $resultado = [];
    $erros = [];
