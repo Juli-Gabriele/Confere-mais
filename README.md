@@ -49,7 +49,7 @@ teste/        teste.php e uma cópia dos dados do desafio, só para os testes
 - **Dinheiro em centavos na conferência.** Valores são convertidos para centavos inteiros na leitura do CSV. A taxa é arredondada por recebível, com meio centavo para cima, usando só inteiros (`calcularTaxa`). Assim a soma do dia bate com o extrato sem erro de arredondamento.
 - **Precisão total na calculadora.** O desafio pede para calcular sem arredondar e só arredondar na exibição (regra 8). As funções trabalham com o número cheio, e só a tela formata em R$ com 2 casas.
 - **Data da conferência.** A tela pede "Conferir até o dia". Só entram vendas e lançamentos do extrato até essa data, e ela decide o que é Pendente (ainda não venceu) e o que é Atrasado (venceu e não caiu).
-- **Erros com mensagem clara.** Uma linha inválida no CSV não derruba a tela. Ela fica de fora e aparece um aviso dizendo o arquivo, a linha e o motivo. No cadastro da calculadora, cada valor inválido gera uma mensagem, e nada é salvo até tudo estar certo.
+- **Erros com mensagem clara.** Uma linha inválida no CSV não derruba a tela. Ela fica de fora e aparece um aviso dizendo o arquivo, a linha e o motivo. Um CSV enviado pela tela só substitui o atual se não tiver nenhum erro; se tiver, o anterior continua valendo e a tela mostra o que corrigir. No cadastro da calculadora, cada valor inválido gera uma mensagem, e nada é salvo até tudo estar certo.
 - **Simulação sem perder o original.** A simulação vai no endereço da página e não é salva. O cadastro só muda quando o lojista clica em "Salvar cadastro". Durante a simulação, os cards mostram o valor original ao lado.
 - **Testes sem PHPUnit.** Um script simples (`teste/teste.php`) com uma função `confere()`, para rodar sem instalar nada. Os testes usam uma cópia dos dados em `teste/dados/`, para que trocar os arquivos pela tela não quebre os testes.
 
@@ -57,12 +57,11 @@ teste/        teste.php e uma cópia dos dados do desafio, só para os testes
 
 - **Diferenciais não feitos:** publicação na internet, explicação do resultado gerada por IA e importação do relatório de vendas com NSU.
 - **Um produto só na calculadora.** O cadastro tem um produto, como no desafio.
-- **Envio de CSV sem conferência prévia.** Ao trocar um arquivo pela tela, o novo substitui o anterior antes de ser validado. Se o arquivo enviado estiver errado, as linhas inválidas aparecem no aviso, mas o arquivo anterior já foi substituído.
 - **Sem login e sem vários lojistas.** Os dados são de um comerciante só.
 
 ## O que eu faria com mais tempo
 
-- Validar o CSV enviado antes de substituir o arquivo em uso, e guardar a versão anterior.
+- Guardar as versões anteriores dos CSV, para poder desfazer uma troca.
 - Publicar o sistema na internet.
 - Gerar a explicação para o comerciante com IA a partir dos números já calculados, por exemplo: "Dona Marta, está tudo certo, exceto R$ 147,02 do dia 08/10".
 - Importar o relatório da maquininha com NSU, para apontar qual venda causou a divergência.

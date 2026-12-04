@@ -102,6 +102,20 @@ confere('extrato até 13/10 tem os 8 lançamentos',     count(extratoAte($extrat
 confere('conferindo em 05/10, o 09/10 ainda é Pendente',
     conciliar($agenda, extratoAte($extrato, '2026-10-05'), '2026-10-05')['2026-10-09']['status'], 'Pendente');
 
+titulo('7b. Arquivo enviado pela tela');
+confere('arquivo do desafio: sem erros, pode trocar', errosDoArquivo('vendas', "$pasta/vendas.csv", $taxas), []);
+$pastaEnvio = sys_get_temp_dir() . '/confere-teste-' . bin2hex(random_bytes(4));
+mkdir($pastaEnvio);
+file_put_contents("$pastaEnvio/vendas.csv", "data,modalidade,valor_bruto,parcelas\n2026-10-05,DEBITO,abc,1\n");
+confere('venda com valor errado: recusada, citando o arquivo e a linha', errosDoArquivo('vendas', "$pastaEnvio/vendas.csv", $taxas),
+    ['vendas.csv, linha 2: valor "abc" deve ser um número positivo.']);
+file_put_contents("$pastaEnvio/extrato.csv", "data,valor\n2026-10-06,10.00\n");
+confere('extrato com cabeçalho errado: recusado', errosDoArquivo('extrato', "$pastaEnvio/extrato.csv", $taxas),
+    ['extrato.csv: a primeira linha deveria ser data,historico,valor.']);
+confere('vendas conferidas com as taxas: sem taxa vigente, recusada', count(errosDoArquivo('vendas', "$pasta/vendas.csv", [])), 13);
+array_map('unlink', glob("$pastaEnvio/*"));
+rmdir($pastaEnvio);
+
 titulo('8. Cenários do desafio');
 $c1 = acharRecebivel($agenda, '2026-10-05', 'DEBITO');
 $c2 = acharRecebivel($agenda, '2026-10-07', 'DEBITO');

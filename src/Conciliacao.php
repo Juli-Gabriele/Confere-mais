@@ -212,6 +212,17 @@ function classificarLancamento(string $historico): string {
     };
 }
 
+// Erros de um arquivo enviado pela tela, antes de ele substituir o que está em uso.
+// As vendas são conferidas com as taxas, porque cada venda precisa de uma taxa vigente.
+function errosDoArquivo(string $nome, string $arquivo, array $taxas): array {
+    return match ($nome) {
+        'taxas'    => carregarTaxas($arquivo)['erros'],
+        'feriados' => carregarFeriados($arquivo)['erros'],
+        'vendas'   => carregarVendas($arquivo, $taxas)['erros'],
+        'extrato'  => carregarExtrato($arquivo)['erros'],
+    };
+}
+
 function vendasAte(array $vendas, string $hoje): array {
     return array_values(array_filter($vendas, fn($v) => $v['data'] <= $hoje));
 }

@@ -6,14 +6,38 @@ $arquivos = ['vendas' => 'Vendas', 'extrato' => 'Extrato do banco', 'taxas' => '
 
 // ===== Envio de arquivos =====
 
+// O arquivo novo só substitui o atual se não tiver nenhum erro; se tiver, o atual continua valendo.
 $enviados = [];
+$recusados = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    foreach ($arquivos as $nome => $rotulo) {
+    // Taxas primeiro: as vendas enviadas junto são conferidas com as taxas novas.
+    foreach (['taxas', 'feriados', 'vendas', 'extrato'] as $nome) {
         $upload = $_FILES[$nome] ?? null;
-        if ($upload && $upload['error'] === UPLOAD_ERR_OK) {
-            move_uploaded_file($upload['tmp_name'], "$pasta/$nome.csv");
-            $enviados[] = $rotulo;
+        if (!$upload || $upload['error'] === UPLOAD_ERR_NO_FILE) {
+            continue;
         }
+        // Pasta temporária própria, para o arquivo manter o nome (vendas.csv) nas mensagens de erro.
+        $temporaria = sys_get_temp_dir() . '/confere-' . bin2hex(random_bytes(6));
+        $novo = "$temporaria/$nome.csv";
+        if ($upload['error'] !== UPLOAD_ERR_OK || !mkdir($temporaria) || !move_uploaded_file($upload['tmp_name'], $novo)) {
+            $recusados[] = "$nome.csv: o envio falhou. Tente de novo.";
+            if (is_dir($temporaria)) {
+                rmdir($temporaria);
+            }
+            continue;
+        }
+
+        $errosNovo = errosDoArquivo($nome, $novo, carregarTaxas("$pasta/taxas.csv")['taxas']);
+        if ($errosNovo) {
+            array_push($recusados, ...$errosNovo);
+            unlink($novo);
+        } elseif (rename($novo, "$pasta/$nome.csv")) {
+            $enviados[] = $arquivos[$nome];
+        } else {
+            $recusados[] = "$nome.csv: não foi possível gravar. O arquivo anterior continua valendo.";
+            unlink($novo);
+        }
+        rmdir($temporaria);
     }
 }
 
@@ -149,6 +173,13 @@ if ($atrasados) {
 
     <?php if ($enviados): ?>
         <p class="faixa ok">Arquivos trocados: <?= h(implode(', ', $enviados)) ?>.</p>
+    <?php endif; ?>
+
+    <?php if ($recusados): ?>
+        <div class="faixa aviso">
+            <strong>Arquivo não trocado: corrija e envie de novo. O anterior continua valendo.</strong>
+            <ul><?php foreach ($recusados as $erro): ?><li><?= h($erro) ?></li><?php endforeach; ?></ul>
+        </div>
     <?php endif; ?>
 
     <?php if ($erros): ?>
