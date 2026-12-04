@@ -105,20 +105,20 @@ function alertas(array $cenario): array {
 
 // Muda preço, volume ou taxas de uma cópia do cenário; o original fica intacto.
 // $mudancas vem do formulário: [índice do canal => ['preco' => '20', 'taxas_fixas' => ['Entrega Grátis' => '0']]].
-// Só aceita número >= 0 em campos que já existem; o resto é ignorado.
+// Aceita "2,5" como no cadastro. Só aceita número >= 0 em campos que já existem; o resto é ignorado.
 function simular(array $cenario, array $mudancas): array {
-    $valido = fn($v) => is_numeric($v) && $v >= 0;
     foreach ($cenario['canais'] as $i => $canal) {
-        $m = $mudancas[$i] ?? [];
         foreach (['preco', 'volume'] as $campo) {
-            if ($valido($m[$campo] ?? null)) {
-                $canal[$campo] = (float) $m[$campo];
+            $valor = numeroDigitado(valorEm($mudancas, $i, $campo));
+            if ($valor !== null) {
+                $canal[$campo] = $valor;
             }
         }
         foreach (['taxas_percentuais', 'taxas_fixas'] as $lista) {
             foreach ($canal[$lista] as $nome => $valor) {
-                if ($valido($m[$lista][$nome] ?? null)) {
-                    $canal[$lista][$nome] = (float) $m[$lista][$nome];
+                $valor = numeroDigitado(valorEm($mudancas, $i, $lista, $nome));
+                if ($valor !== null) {
+                    $canal[$lista][$nome] = $valor;
                 }
             }
         }
@@ -129,21 +129,36 @@ function simular(array $cenario, array $mudancas): array {
 
 // ===== Formulário de cadastro =====
 
+// Lê $dados[chave1][chave2]... sem quebrar se o formulário vier com outro formato.
+function valorEm($dados, ...$chaves) {
+    foreach ($chaves as $chave) {
+        if (!is_array($dados) || !array_key_exists($chave, $dados)) {
+            return null;
+        }
+        $dados = $dados[$chave];
+    }
+    return $dados;
+}
+
+function textoDigitado($valor): string {
+    return is_scalar($valor) ? trim((string) $valor) : '';
+}
+
 // Aceita "22,50" e "22.50". shortcut: não entende milhar ("1.234,56"); trocar se o lojista digitar assim.
-function numeroDigitado($texto): ?float {
-    $texto = str_replace(',', '.', trim((string) $texto));
+function numeroDigitado($valor): ?float {
+    $texto = str_replace(',', '.', textoDigitado($valor));
     return is_numeric($texto) && $texto >= 0 ? (float) $texto : null;
 }
 
 // Linhas [['nome' => 'Pão', 'valor' => '1,20'], ...] viram ['Pão' => 1.2]. Nome em branco = linha removida.
-function listaDigitada(array $linhas, string $onde, array &$erros): array {
+function listaDigitada($linhas, string $onde, array &$erros): array {
     $lista = [];
-    foreach ($linhas as $linha) {
-        $nome = trim((string) ($linha['nome'] ?? ''));
+    foreach (is_array($linhas) ? $linhas : [] as $linha) {
+        $nome = textoDigitado(valorEm($linha, 'nome'));
         if ($nome === '') {
             continue;
         }
-        $valor = numeroDigitado($linha['valor'] ?? '');
+        $valor = numeroDigitado(valorEm($linha, 'valor'));
         if ($valor === null) {
             $erros[] = "$onde, \"$nome\": valor inválido.";
             continue;
@@ -165,28 +180,29 @@ function cenarioDoFormulario(array $form): array {
 
     $cenario = [
         'produto' => [
-            'nome'  => trim((string) ($form['produto'] ?? '')),
-            'ficha' => listaDigitada($form['ficha'] ?? [], 'Ficha técnica', $erros),
+            'nome'  => textoDigitado(valorEm($form, 'produto')),
+            'ficha' => listaDigitada(valorEm($form, 'ficha'), 'Ficha técnica', $erros),
         ],
         'canais'        => [],
-        'custos_fixos'  => listaDigitada($form['custos_fixos'] ?? [], 'Custos fixos', $erros),
-        'pro_labore'    => $numero('Pró-labore', $form['pro_labore'] ?? ''),
-        'margem_minima' => $numero('Margem mínima', $form['margem_minima'] ?? ''),
+        'custos_fixos'  => listaDigitada(valorEm($form, 'custos_fixos'), 'Custos fixos', $erros),
+        'pro_labore'    => $numero('Pró-labore', valorEm($form, 'pro_labore')),
+        'margem_minima' => $numero('Margem mínima', valorEm($form, 'margem_minima')),
     ];
 
-    foreach ($form['canais'] ?? [] as $canal) {
-        $nome = trim((string) ($canal['nome'] ?? ''));
+    $canais = valorEm($form, 'canais');
+    foreach (is_array($canais) ? $canais : [] as $canal) {
+        $nome = textoDigitado(valorEm($canal, 'nome'));
         if ($nome === '') {
             continue;
         }
         $novo = [
             'nome'              => $nome,
-            'preco'             => $numero("$nome, preço", $canal['preco'] ?? ''),
-            'embalagem'         => $numero("$nome, embalagem", $canal['embalagem'] ?? ''),
-            'volume'            => $numero("$nome, volume", $canal['volume'] ?? ''),
-            'itens_por_pedido'  => $numero("$nome, itens por pedido", $canal['itens_por_pedido'] ?? ''),
-            'taxas_percentuais' => listaDigitada($canal['taxas_percentuais'] ?? [], "$nome, taxas %", $erros),
-            'taxas_fixas'       => listaDigitada($canal['taxas_fixas'] ?? [], "$nome, taxas fixas", $erros),
+            'preco'             => $numero("$nome, preço", valorEm($canal, 'preco')),
+            'embalagem'         => $numero("$nome, embalagem", valorEm($canal, 'embalagem')),
+            'volume'            => $numero("$nome, volume", valorEm($canal, 'volume')),
+            'itens_por_pedido'  => $numero("$nome, itens por pedido", valorEm($canal, 'itens_por_pedido')),
+            'taxas_percentuais' => listaDigitada(valorEm($canal, 'taxas_percentuais'), "$nome, taxas %", $erros),
+            'taxas_fixas'       => listaDigitada(valorEm($canal, 'taxas_fixas'), "$nome, taxas fixas", $erros),
         ];
         if ($novo['itens_por_pedido'] < 1) {
             $erros[] = "$nome, itens por pedido: precisa ser pelo menos 1.";

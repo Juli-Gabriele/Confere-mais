@@ -223,3 +223,7 @@ confere('cadastro: avisa cada valor inválido', cenarioDoFormulario($ruim)['erro
     'Pró-labore: valor inválido.',
     'Balcão, itens por pedido: precisa ser pelo menos 1.',
 ]);
+confere('simular aceita vírgula: preço "26,50"',  simular($cenario, [1 => ['preco' => '26,50']])['canais'][1]['preco'], 26.5);
+confere('formulário malformado não quebra: dá erros, sem aviso do PHP',
+    count(cenarioDoFormulario(['produto' => ['x'], 'ficha' => 'abc', 'canais' => ['abc', ['nome' => ['x']]]])['erros']), 5);
+confere('simulação malformada é ignorada',  simular($cenario, ['abc', [ 'preco' => ['1'], 'taxas_fixas' => 'x']]), $cenario);
