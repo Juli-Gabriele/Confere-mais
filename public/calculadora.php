@@ -22,6 +22,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 ['cenario' => $original, 'erros' => $errosArquivo] = carregarCenario($arquivo);
 
+// Valores vazios para quando o cadastro não abre; a tela só usa estes dados se houver cadastro.
+$cenario   = [];
+$simulando = false;
+$mes       = [];
+$mesAntes  = [];
+$avisos    = [];
+$porCanal  = [];
+
 if ($original) {
     $mudancas  = $_GET['sim'] ?? [];
     $cenario   = simular($original, is_array($mudancas) ? $mudancas : []);
@@ -30,7 +38,6 @@ if ($original) {
     $mes        = resultadoMes($cenario);
     $mesAntes   = resultadoMes($original);
     $avisos     = alertas($cenario);
-    $porCanal   = [];
     foreach ($cenario['canais'] as $i => $canal) {
         $alvo = numeroDigitado(valorEm($_GET, 'alvo', $i));
         $porCanal[$i] = [

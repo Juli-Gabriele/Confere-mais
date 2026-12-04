@@ -130,7 +130,7 @@ function simular(array $cenario, array $mudancas): array {
 // ===== Formulário de cadastro =====
 
 // Lê $dados[chave1][chave2]... sem quebrar se o formulário vier com outro formato.
-function valorEm($dados, ...$chaves) {
+function valorEm(mixed $dados, int|string ...$chaves): mixed {
     foreach ($chaves as $chave) {
         if (!is_array($dados) || !array_key_exists($chave, $dados)) {
             return null;
@@ -140,12 +140,12 @@ function valorEm($dados, ...$chaves) {
     return $dados;
 }
 
-function textoDigitado($valor): string {
+function textoDigitado(mixed $valor): string {
     return is_scalar($valor) ? trim((string) $valor) : '';
 }
 
 // Aceita "22,50", "22.50" e "1.234,56". Com vírgula, ela é o decimal e os pontos são milhar.
-function numeroDigitado($valor): ?float {
+function numeroDigitado(mixed $valor): ?float {
     $texto = textoDigitado($valor);
     if (str_contains($texto, ',')) {
         $texto = str_replace(['.', ','], ['', '.'], $texto);
@@ -154,7 +154,7 @@ function numeroDigitado($valor): ?float {
 }
 
 // Linhas [['nome' => 'Pão', 'valor' => '1,20'], ...] viram ['Pão' => 1.2]. Nome em branco = linha removida.
-function listaDigitada($linhas, string $onde, array &$erros): array {
+function listaDigitada(mixed $linhas, string $onde, array &$erros): array {
     $lista = [];
     foreach (is_array($linhas) ? $linhas : [] as $linha) {
         $nome = textoDigitado(valorEm($linha, 'nome'));
