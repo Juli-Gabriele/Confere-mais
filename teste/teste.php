@@ -153,3 +153,6 @@ unlink($temporario);
 [$balcao, $app] = $cenario['canais'];
 confere('custo no Balcão: ficha 8,10 + embalagem 0,30',   round(custoProduto($cenario['produto'], $balcao), 2), 8.4);
 confere('custo no PedeJá: ficha 8,10 + embalagem 1,50',   round(custoProduto($cenario['produto'], $app), 2), 9.6);
+confere('taxa fixa por item: Balcão sem taxa fixa',       taxaFixaPorItem($balcao), 0.0);
+confere('taxa fixa por item: PedeJá 2,50 / 1 item',       taxaFixaPorItem($app), 2.5);
+confere('taxa fixa por item: 2,50 em pedido de 2 itens',  taxaFixaPorItem(['taxas_fixas' => ['Entrega' => 2.5], 'itens_por_pedido' => 2]), 1.25);

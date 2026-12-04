@@ -19,4 +19,8 @@ function custoProduto(array $produto, array $canal): float {
     return array_sum($produto['ficha']) + $canal['embalagem'];
 }
 
-?>
+
+// Regra 3: a taxa fixa é por pedido; dividida pelos itens de um pedido médio.
+function taxaFixaPorItem(array $canal): float {
+    return array_sum($canal['taxas_fixas']) / $canal['itens_por_pedido'];
+}
