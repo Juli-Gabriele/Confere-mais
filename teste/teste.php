@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/src/Conciliacao.php';
+require_once __DIR__ . '/../src/Conciliacao.php';
 
 // ===== Ferramentas do teste =====
 
@@ -26,7 +26,7 @@ function acharRecebivel(array $agenda, string $data, string $modalidade, int $pa
 
 // ===== Dados do desafio =====
 
-$pasta = __DIR__ . '/dados';
+$pasta = __DIR__ . '/../dados';
 
 $lidoTaxas    = carregarTaxas("$pasta/taxas.csv");
 $lidoFeriados = carregarFeriados("$pasta/feriados.csv");
@@ -93,6 +93,10 @@ confere('diferença de 5 centavos concilia',   conciliar($umaData, $caiu(1005), 
 confere('diferença de 6 centavos diverge',    conciliar($umaData, $caiu(1006), '2026-10-13')['2026-10-06']['status'], 'Divergente');
 confere('não caiu e já venceu: Atrasado',     conciliar($agenda, $extrato, '2026-11-04')['2026-11-04']['status'], 'Atrasado');
 confere('não caiu e não venceu: Pendente',    $conciliacao['2026-11-04']['status'], 'Pendente');
+confere('extrato até 05/10 ignora o que caiu depois', count(extratoAte($extrato, '2026-10-05')), 0);
+confere('extrato até 13/10 tem os 8 lançamentos',     count(extratoAte($extrato, '2026-10-13')), 8);
+confere('conferindo em 05/10, o 09/10 ainda é Pendente',
+    conciliar($agenda, extratoAte($extrato, '2026-10-05'), '2026-10-05')['2026-10-09']['status'], 'Pendente');
 
 titulo('8. Cenários do desafio');
 $c1 = acharRecebivel($agenda, '2026-10-05', 'DEBITO');
@@ -122,3 +126,8 @@ confere('C7 parcelas 2 e 3: R$ 573,00 em 07/12 e 06/01/2027',
     [$c7a['liquido'], $c7a['data_prevista'], $c7b['liquido'], $c7b['data_prevista']], [57300, '2026-12-07', 57300, '2027-01-06']);
 confere('C8 Pix e boleto ficam como "não é da maquininha"',
     array_values(array_column($outros, 'historico')), ['PIX RECEBIDO JOSE A', 'PAGTO BOLETO DISTRIB PAPELMAX']);
+
+$total = resumo($vendas, $agenda, $extrato, $conciliacao);
+confere('C9 resumo: vendido 16.290,00; recebido 7.988,89; tarifas 79,90; a receber 7.720,60; divergente 147,02',
+    [$total['vendido'], $total['recebido'], $total['tarifas'], $total['a_receber'], $total['divergente']],
+    [1629000, 798889, 7990, 772060, 14702]);
