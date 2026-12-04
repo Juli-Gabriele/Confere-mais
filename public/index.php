@@ -64,20 +64,29 @@ function diaSemana(string $data): string {
     return ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][(int) date('N', strtotime($data))];
 }
 
+// Ex.: "Débito de 09/10 e 10/10 + Crédito parcelado de 08/10 (parcela 1/3)"
 function origemDoDia(array $recebiveis): string {
     $grupos = [];
     foreach ($recebiveis as $r) {
         $venda = date('d/m', strtotime($r['data_venda']));
         if ($r['total_parcelas'] > 1) {
-            $venda .= " parcela {$r['parcela']}/{$r['total_parcelas']}";
+            $venda .= " (parcela {$r['parcela']}/{$r['total_parcelas']})";
         }
         $grupos[nomeModalidade($r['modalidade'])][] = $venda;
     }
     $partes = [];
     foreach ($grupos as $modalidade => $vendas) {
-        $partes[] = "$modalidade (" . (count($vendas) > 1 ? 'vendas ' : 'venda ') . implode(', ', $vendas) . ')';
+        $ultima = array_pop($vendas);
+        $partes[] = "$modalidade de " . ($vendas ? implode(', ', $vendas) . " e $ultima" : $ultima);
     }
     return implode(' + ', $partes);
+}
+
+function fraseOrigem(array $recebiveis): string {
+    if (!$recebiveis) {
+        return 'Repasse sem venda anotada.';
+    }
+    return (count($recebiveis) > 1 ? 'Vendas no ' : 'Venda no ') . mb_strtolower(origemDoDia($recebiveis)) . '.';
 }
 
 $porDia = [];
@@ -102,7 +111,13 @@ $divergentes = array_filter($conciliacao, fn($d) => $d['status'] === 'Divergente
 $atrasados   = array_filter($conciliacao, fn($d) => $d['status'] === 'Atrasado');
 $foraDaMaquininha = array_filter($extrato, fn($l) => $l['tipo'] === 'outro');
 
-$icone = ['Conciliado' => '✓', 'Divergente' => '⚠', 'Atrasado' => '✕', 'Pendente' => '◷'];
+$problemas = [];
+if ($divergentes) {
+    $problemas[] = count($divergentes) . (count($divergentes) > 1 ? ' divergências' : ' divergência');
+}
+if ($atrasados) {
+    $problemas[] = count($atrasados) . (count($atrasados) > 1 ? ' atrasados' : ' atrasado');
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -120,10 +135,10 @@ $icone = ['Conciliado' => '✓', 'Divergente' => '⚠', 'Atrasado' => '✕', 'Pe
             <p>Conferência da maquininha</p>
         </div>
         <form method="get" class="data">
-            <label for="hoje">Conferir até o dia:</label>
+            <label for="hoje">Conferir até o dia</label>
             <input type="date" id="hoje" name="hoje" value="<?= h($hoje) ?>">
             <button class="botao">Conferir</button>
-            <a href="#arquivos" class="botao claro">⇪ Arquivos CSV</a>
+            <a href="#arquivos" class="botao discreto">Trocar arquivos CSV</a>
         </form>
     </header>
 
@@ -140,83 +155,83 @@ $icone = ['Conciliado' => '✓', 'Divergente' => '⚠', 'Atrasado' => '✕', 'Pe
 
     <section class="cartoes">
         <div class="cartao">
-            <span>Vendido</span>
+            <span>Você vendeu</span>
             <strong><?= reais($total['vendido']) ?></strong>
-            <small>Taxas: <?= reais($total['taxas']) ?></small>
+            <small>Total anotado</small>
         </div>
         <div class="cartao">
-            <span>Já caiu na conta</span>
-            <strong class="verde"><?= reais($total['recebido']) ?></strong>
-            <small>Aluguel: <?= reais($total['tarifas']) ?></small>
+            <span>Já caiu (repasses)</span>
+            <strong><?= reais($total['recebido']) ?></strong>
+            <small>Aluguel POS: <?= reais($total['tarifas']) ?></small>
         </div>
         <div class="cartao">
-            <span>A receber</span>
-            <strong class="azul"><?= reais($total['a_receber']) ?></strong>
-            <small><?= $contagem['receber'] ?> repasses ainda vão cair</small>
+            <span>Ainda vai cair</span>
+            <strong><?= reais($total['a_receber']) ?></strong>
+            <small>No prazo</small>
         </div>
-        <div class="cartao <?= $contagem['atencao'] ? 'alerta' : '' ?>">
-            <span>Atenção / Diferença</span>
-            <strong class="<?= $contagem['atencao'] ? 'vermelho' : 'verde' ?>"><?= reais($total['divergente'] + $total['atrasado']) ?></strong>
-            <small><?= $contagem['atencao'] ? $contagem['atencao'] . ' dia(s) com problema' : 'Nenhum problema' ?></small>
+        <div class="cartao">
+            <span>Atenção</span>
+            <strong class="<?= $problemas ? 'vermelho' : '' ?>"><?= reais($total['divergente'] + $total['atrasado']) ?></strong>
+            <small><?= $problemas ? implode(', ', $problemas) : 'Nada para conferir' ?></small>
         </div>
     </section>
 
-    <h2>Atenção — o que precisa conferir com a maquininha</h2>
-    <section class="atencao <?= $contagem['atencao'] ? '' : 'tudo-certo' ?>">
-        <h3><?= $divergentes ? '⚠' : '✓' ?> Valor diferente do esperado</h3>
-        <?php if ($divergentes): ?>
+    <section class="atencao">
+        <div class="sub <?= $divergentes ? 'problema' : '' ?>">
+            <h3>Divergente <small>(valor diferente do esperado)</small></h3>
             <?php foreach ($divergentes as $data => $d): ?>
-                <div class="caso">
-                    <strong><?= dataBr($data) ?> (<?= diaSemana($data) ?>) — faltou <?= reais(abs($d['diferenca'])) ?></strong>
-                    <p>Deveria cair <?= reais($d['previsto']) ?> | Caiu <?= reais($d['recebido']) ?></p>
-                    <p>Origem: <?= h(origemDoDia($porDia[$data] ?? [])) ?>. Ligue para a PagFácil e informe o dia e o valor.</p>
-                </div>
+                <p><strong><?= dataBr($data) ?>:</strong> previsto <?= reais($d['previsto']) ?>, caiu <?= reais($d['recebido']) ?>
+                    (<?= $d['diferenca'] < 0 ? 'faltou' : 'sobrou' ?> <?= reais(abs($d['diferenca'])) ?>).
+                    <?= h(fraseOrigem($porDia[$data] ?? [])) ?> Ligue para a PagFácil e informe o dia e o valor.</p>
             <?php endforeach; ?>
-        <?php else: ?>
-            <p class="caso ok">Nenhuma diferença até <?= dataBr($hoje) ?>.</p>
-        <?php endif; ?>
-
-        <h3><?= $atrasados ? '✕' : '✓' ?> Atrasados (não caiu nada)</h3>
-        <?php if ($atrasados): ?>
+            <?php if (!$divergentes): ?>
+                <p class="calmo">Nenhuma diferença até <?= dataBr($hoje) ?>.</p>
+            <?php endif; ?>
+        </div>
+        <div class="sub <?= $atrasados ? 'problema' : '' ?>">
+            <h3>Atrasado <small>(venceu e não caiu)</small></h3>
             <?php foreach ($atrasados as $data => $d): ?>
-                <div class="caso">
-                    <strong><?= dataBr($data) ?> (<?= diaSemana($data) ?>) — não caiu <?= reais($d['previsto']) ?></strong>
-                    <p>Origem: <?= h(origemDoDia($porDia[$data] ?? [])) ?>. Ligue para a PagFácil e informe o dia e o valor.</p>
-                </div>
+                <p><strong><?= dataBr($data) ?>:</strong> previsto <?= reais($d['previsto']) ?>, não caiu nada.
+                    <?= h(fraseOrigem($porDia[$data] ?? [])) ?> Ligue para a PagFácil e informe o dia e o valor.</p>
             <?php endforeach; ?>
-        <?php else: ?>
-            <p class="caso ok">Nenhum repasse atrasado até <?= dataBr($hoje) ?>. Tudo em dia!</p>
-        <?php endif; ?>
+            <?php if (!$atrasados): ?>
+                <p class="calmo">Nenhum repasse atrasado até <?= dataBr($hoje) ?>.</p>
+            <?php endif; ?>
+        </div>
     </section>
 
-    <h2>Agenda de recebíveis</h2>
-    <nav class="abas">
-        <?php foreach ($filtros as $chave => $nome): ?>
-            <a href="?hoje=<?= h($hoje) ?>&filtro=<?= $chave ?>#agenda" class="<?= $filtro === $chave ? 'ativa' : '' ?>"><?= $nome ?> (<?= $contagem[$chave] ?>)</a>
-        <?php endforeach; ?>
-    </nav>
-    <div class="tabela" id="agenda">
-        <table>
-            <thead>
-                <tr><th>Data prevista</th><th>Origem</th><th class="num">Previsto</th><th class="num">Recebido</th><th class="num">Diferença</th><th>Situação</th></tr>
-            </thead>
-            <tbody>
-                <?php foreach ($linhas as $data => $d): ?>
-                    <tr>
-                        <td><?= dataBr($data) ?> <small>(<?= diaSemana($data) ?>)</small></td>
-                        <td class="origem"><?= h(origemDoDia($porDia[$data] ?? [])) ?: 'Repasse não esperado' ?></td>
-                        <td class="num"><?= reais($d['previsto']) ?></td>
-                        <td class="num"><?= $d['recebido'] ? reais($d['recebido']) : '—' ?></td>
-                        <td class="num"><?= $d['status'] === 'Pendente' ? '—' : reais($d['diferenca']) ?></td>
-                        <td><span class="selo <?= strtolower($d['status']) ?>"><?= $icone[$d['status']] ?> <?= $d['status'] ?></span></td>
-                    </tr>
+    <section id="agenda">
+        <div class="agenda-topo">
+            <h2>Agenda de recebíveis</h2>
+            <nav class="abas">
+                <?php foreach ($filtros as $chave => $nome): ?>
+                    <a href="?hoje=<?= h($hoje) ?>&filtro=<?= $chave ?>#agenda" class="<?= $filtro === $chave ? 'ativa' : '' ?>"><?= $nome ?> <small><?= $contagem[$chave] ?></small></a>
                 <?php endforeach; ?>
-                <?php if (!$linhas): ?>
-                    <tr><td colspan="6" class="vazio">Nada aqui.</td></tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+            </nav>
+        </div>
+        <div class="tabela">
+            <table>
+                <thead>
+                    <tr><th>Data prevista</th><th>Venda / Origem</th><th class="num">Previsto</th><th class="num">Recebido</th><th class="num">Diferença</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($linhas as $data => $d): ?>
+                        <tr>
+                            <td><?= dataBr($data) ?> <small><?= diaSemana($data) ?></small></td>
+                            <td class="origem"><?= h(origemDoDia($porDia[$data] ?? [])) ?: 'Repasse não esperado' ?></td>
+                            <td class="num"><?= reais($d['previsto']) ?></td>
+                            <td class="num"><?= $d['recebido'] ? reais($d['recebido']) : '—' ?></td>
+                            <td class="num <?= $d['status'] === 'Divergente' ? 'vermelho' : '' ?>"><?= $d['status'] === 'Pendente' ? '—' : reais($d['diferenca']) ?></td>
+                            <td><span class="selo <?= strtolower($d['status']) ?>"><?= $d['status'] ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$linhas): ?>
+                        <tr><td colspan="6" class="vazio">Nada aqui.</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
 
     <details class="detalhe">
         <summary>Ver cada venda (taxa e valor líquido)</summary>
@@ -242,16 +257,18 @@ $icone = ['Conciliado' => '✓', 'Divergente' => '⚠', 'Atrasado' => '✕', 'Pe
     </details>
 
     <?php if ($foraDaMaquininha): ?>
-        <h2>Outros lançamentos do extrato (fora da maquininha)</h2>
-        <ul class="fora">
-            <?php foreach ($foraDaMaquininha as $l): ?>
-                <li><?= dataBr($l['data']) ?>: <?= h($l['historico']) ?> — <b><?= reais($l['valor']) ?></b> <span>Não é da maquininha</span></li>
-            <?php endforeach; ?>
-        </ul>
+        <section class="fora">
+            <h3>Fora da conferência da maquininha <small>(extrato)</small></h3>
+            <ul>
+                <?php foreach ($foraDaMaquininha as $l): ?>
+                    <li><?= dataBr($l['data']) ?> — <?= h($l['historico']) ?> — <?= reais($l['valor']) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
     <?php endif; ?>
 
     <section id="arquivos" class="arquivos">
-        <h2>Arquivos CSV</h2>
+        <h3>Trocar arquivos CSV</h3>
         <form method="post" enctype="multipart/form-data">
             <?php foreach ($arquivos as $nome => $rotulo): ?>
                 <label><?= h($rotulo) ?> <small><?= $nome ?>.csv</small>
