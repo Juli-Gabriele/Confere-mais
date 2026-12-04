@@ -20,13 +20,31 @@ php -S localhost:8000 -t public
 
 e abra <http://localhost:8000>.
 
+Para conferir com os dados do desafio, use **Conferir até o dia 13/10/2026** na tela de conferência. A calculadora já abre com o X-Burguer, o Balcão e o PedeJá cadastrados.
+
 **Testes:**
 
 ```
 php teste/teste.php
 ```
 
-Cada linha mostra `✓` ou `✗`. Os testes cobrem os 16 critérios de aceite do desafio (9 da conferência, 7 da calculadora), além das regras e dos casos de erro.
+Cada linha mostra `✓` ou `✗`. Os 16 critérios de aceite do desafio têm nome próprio na saída: **M1-C1 a M1-C9** (conferência) e **M2-C1 a M2-C7** (calculadora). Além deles, há testes de:
+
+- cada regra: taxa por vigência, dias úteis, feriados, parcelas, arredondamento, tolerância de R$ 0,05, Pendente e Atrasado;
+- outros CSV, diferentes dos do desafio, com o resultado calculado à mão: feriado seguido de fim de semana, crédito caindo no Natal, parcela caindo no domingo, dois repasses no mesmo dia;
+- arquivos com problema: vazio, inexistente, linha com coluna a mais ou a menos, data, valor, taxa ou parcela inválidos, arquivo do Excel;
+- cadastro e simulação da calculadora com valores inválidos ou malformados;
+- as duas telas abertas como no navegador, conferindo que não há erro do PHP.
+
+## Formato dos arquivos
+
+Os CSV ficam em `dados/` e podem ser trocados pela tela, no botão "Trocar arquivos CSV". Cada arquivo precisa:
+
+- ter na primeira linha os nomes das colunas, como nos exemplos do desafio;
+- separar as colunas com **vírgula**;
+- usar **ponto** nos centavos (`1240.00`) e datas no formato **ano-mês-dia** (`2026-10-05`).
+
+O arquivo salvo pelo Excel como "CSV UTF-8" é aceito. O Excel em português separa as colunas com ponto e vírgula; nesse caso a tela avisa e pede para salvar separado por vírgula.
 
 ## Estrutura
 
@@ -51,17 +69,22 @@ teste/        teste.php e uma cópia dos dados do desafio, só para os testes
 - **Data da conferência.** A tela pede "Conferir até o dia". Só entram vendas e lançamentos do extrato até essa data, e ela decide o que é Pendente (ainda não venceu) e o que é Atrasado (venceu e não caiu).
 - **Erros com mensagem clara.** Uma linha inválida no CSV não derruba a tela. Ela fica de fora e aparece um aviso dizendo o arquivo, a linha e o motivo. Um CSV enviado pela tela só substitui o atual se não tiver nenhum erro; se tiver, o anterior continua valendo e a tela mostra o que corrigir. No cadastro da calculadora, cada valor inválido gera uma mensagem, e nada é salvo até tudo estar certo.
 - **Simulação sem perder o original.** A simulação vai no endereço da página e não é salva. O cadastro só muda quando o lojista clica em "Salvar cadastro". Durante a simulação, os cards mostram o valor original ao lado.
-- **Testes sem PHPUnit.** Um script simples (`teste/teste.php`) com uma função `confere()`, para rodar sem instalar nada. Os testes usam uma cópia dos dados em `teste/dados/`, para que trocar os arquivos pela tela não quebre os testes.
+- **Tela em linguagem de comerciante.** Os cards usam "Você vendeu", "Já caiu", "Ainda vai cair" e "Atenção". Cada problema vem com o que fazer, por exemplo: "Ligue para a PagFácil e informe o dia e o valor". Na calculadora, o raio-x mostra quanto de cada R$ 1 vai para cada parte, e um bloco ao lado explica o que é cada uma (imposto, comissão, sobra). As telas se reorganizam em uma coluna em telas estreitas.
+- **Testes sem PHPUnit.** Um script simples (`teste/teste.php`) com uma função `confere()`, para rodar sem instalar nada. Os testes usam uma cópia dos dados em `teste/dados/`, para que trocar os arquivos pela tela não quebre os testes. Cada tela roda em um PHP separado no teste, porque as duas definem a mesma função de formatação.
 
 ## O que ficou de fora
 
-- **Diferenciais não feitos:** publicação na internet, explicação do resultado gerada por IA e importação do relatório de vendas com NSU.
+- **Diferenciais:** foram feitos os testes automatizados dos critérios de aceite e o ajuste para telas estreitas. Ficaram de fora a publicação na internet, a explicação do resultado gerada por IA e a importação do relatório de vendas com NSU.
+- **CSV com ponto e vírgula e vírgula nos centavos.** É o padrão do Excel em português. A tela recusa e explica, mas não converte.
+- **Arquivo só com o cabeçalho.** É aceito como "nenhuma venda" (ou nenhum lançamento) e, se enviado pela tela, substitui o atual.
 - **Um produto só na calculadora.** O cadastro tem um produto, como no desafio.
 - **Sem login e sem vários lojistas.** Os dados são de um comerciante só.
+- **O teste das telas usa `dados/`.** Ele confere que as telas abrem e formatam os valores; os números em si são conferidos pelos outros testes, com a cópia dos dados.
 
 ## O que eu faria com mais tempo
 
 - Guardar as versões anteriores dos CSV, para poder desfazer uma troca.
+- Aceitar o CSV do Excel em português direto, com ponto e vírgula e vírgula nos centavos.
 - Publicar o sistema na internet.
 - Gerar a explicação para o comerciante com IA a partir dos números já calculados, por exemplo: "Dona Marta, está tudo certo, exceto R$ 147,02 do dia 08/10".
 - Importar o relatório da maquininha com NSU, para apontar qual venda causou a divergência.
