@@ -156,3 +156,10 @@ confere('custo no PedeJá: ficha 8,10 + embalagem 1,50',   round(custoProduto($c
 confere('taxa fixa por item: Balcão sem taxa fixa',       taxaFixaPorItem($balcao), 0.0);
 confere('taxa fixa por item: PedeJá 2,50 / 1 item',       taxaFixaPorItem($app), 2.5);
 confere('taxa fixa por item: 2,50 em pedido de 2 itens',  taxaFixaPorItem(['taxas_fixas' => ['Entrega' => 2.5], 'itens_por_pedido' => 2]), 1.25);
+
+$cBalcao = contribuicao($cenario['produto'], $balcao);
+$cApp    = contribuicao($cenario['produto'], $app);
+confere('C2 Balcão: R$ 11,73 por lanche (53,3%)',  [round($cBalcao['valor'], 2), round($cBalcao['percentual'], 1)], [11.73, 53.3]);
+confere('C3 PedeJá: R$ 3,21 por lanche (13,4%)',   [round($cApp['valor'], 2), round($cApp['percentual'], 1)], [3.21, 13.4]);
+confere('PedeJá: comissão de 27% = R$ 6,48',        round($cApp['taxas']['Comissão'], 2), 6.48);
+confere('precisão total: PedeJá não arredonda antes', round($cApp['valor'], 3), 3.212);

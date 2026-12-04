@@ -24,3 +24,22 @@ function custoProduto(array $produto, array $canal): float {
 function taxaFixaPorItem(array $canal): float {
     return array_sum($canal['taxas_fixas']) / $canal['itens_por_pedido'];
 }
+
+// Regra 4: quanto sobra de cada lanche. Guarda cada parte, que o raio-x usa.
+function contribuicao(array $produto, array $canal): array {
+    $taxas = [];
+    foreach ($canal['taxas_percentuais'] as $nome => $percentual) {
+        $taxas[$nome] = $canal['preco'] * $percentual / 100;
+    }
+    $taxaFixa = taxaFixaPorItem($canal);
+    $custo    = custoProduto($produto, $canal);
+    $valor    = $canal['preco'] - array_sum($taxas) - $taxaFixa - $custo;
+
+    return [
+        'taxas'      => $taxas,
+        'taxa_fixa'  => $taxaFixa,
+        'custo'      => $custo,
+        'valor'      => $valor,
+        'percentual' => $canal['preco'] > 0 ? $valor / $canal['preco'] * 100 : 0.0,
+    ];
+}
