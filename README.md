@@ -5,6 +5,47 @@ Sistema para o comerciante associado da ACIP/CDL Patrocínio, com dois módulos:
 - **Conferência do cartão** (Módulo 1): a Dona Marta carrega as vendas e o extrato e vê, em uma tela, o que a maquininha pagou certo, o que ainda vai cair e o que está errado.
 - **Calculadora de preço por canal** (Módulo 2): o Seu Joaquim vê quanto cada lanche realmente deixa no balcão e no aplicativo, e simula mudanças de preço, taxa e volume antes de decidir.
 
+## Como funciona
+
+```mermaid
+flowchart LR
+    subgraph dados/
+        V[vendas.csv]
+        E[extrato.csv]
+        T[taxas.csv]
+        F[feriados.csv]
+        J[calculadora.json]
+    end
+    V & E & T & F --> CSV[Csv.php<br>lê e valida] --> C[Conciliacao.php<br>taxa, prazo, agenda,<br>conciliação] --> TC[index.php<br>Conferência do cartão]
+    J --> CA[Calculadora.php<br>custo, sobra, alertas,<br>simulação] --> TL[calculadora.php<br>Calculadora de preço]
+```
+
+As telas só leem os arquivos de `dados/`, chamam as funções de `src/` e mostram o resultado.
+
+### Módulo 1: Conferência do cartão
+
+![Tela de conferência do cartão em 13/10/2026](docs/img/conferencia.png)
+
+1. Escolha **Conferir até o dia** e clique em **Conferir**.
+2. Os quatro cards resumem o período: quanto vendeu, quanto já caiu, quanto ainda vai cair e quanto precisa de atenção.
+3. Os blocos **Divergente** e **Atrasado** dizem o que deu errado e o que fazer (aqui, faltou R$ 147,02 no dia 09/10).
+4. A **Agenda de recebíveis** mostra cada repasse previsto com o valor que caiu no extrato e o status. Os filtros acima dela separam Atenção, Conciliados e A receber.
+5. **Não é da maquininha** lista o que está no extrato mas não veio do cartão (Pix, boleto).
+6. **Trocar arquivos CSV** troca os arquivos de `dados/` pela tela.
+
+### Módulo 2: Calculadora de preço por canal
+
+![Calculadora com o X-Burguer no Balcão e no PedeJá](docs/img/calculadora.png)
+
+1. Os cards mostram a sobra dos lanches no mês, os custos fixos, o resultado e se o pró-labore está garantido.
+2. **Atenção** avisa quando um canal deixa menos que a margem mínima ou quando o mês fecha abaixo do pró-labore.
+3. Cada canal mostra quanto sobra de cada lanche e, na barra, para onde vai cada parte de R$ 1,00 do preço. O bloco à direita explica cada parte.
+4. Em **Cadastro do produto, canais e custos** ficam a ficha técnica, os canais, as taxas e os custos fixos.
+
+**Simulação:** abra **Simular mudanças** em um canal, troque preço, volume ou taxa e clique em **Calcular**. Os cards mostram o valor original ao lado, e o cadastro não muda. Abaixo, o PedeJá a R$ 36,00 em vez de R$ 24,00:
+
+![Simulação com o preço do PedeJá em R$ 36,00](docs/img/calculadora-simulacao.png)
+
 ## Como instalar e rodar
 
 Precisa de **PHP 8.1 ou mais novo**. Não há dependências para instalar.
@@ -56,6 +97,7 @@ src/          regras e cálculos, sem HTML
   Calculadora.php   custo, contribuição, raio-x, resultado, alertas, simulação
 dados/        arquivos que as telas usam (os CSV e o calculadora.json)
 teste/        teste.php e uma cópia dos dados do desafio, só para os testes
+docs/img/     imagens das telas usadas neste README
 ```
 
 ## Decisões técnicas
