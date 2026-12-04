@@ -84,3 +84,21 @@ function precoNecessario(array $produto, array $canal, float $alvo): ?float {
     }
     return ($alvo + taxaFixaPorItem($canal) + custoProduto($produto, $canal)) / (1 - $taxas);
 }
+
+// Regra 7. Canal no prejuízo só recebe o alerta de negativo, não o de margem.
+function alertas(array $cenario): array {
+    $alertas = [];
+    foreach ($cenario['canais'] as $canal) {
+        $c = contribuicao($cenario['produto'], $canal);
+        if ($c['valor'] < 0) {
+            $alertas[] = ['tipo' => 'negativa', 'canal' => $canal['nome'], 'valor' => $c['valor']];
+        } elseif ($c['percentual'] < $cenario['margem_minima']) {
+            $alertas[] = ['tipo' => 'margem', 'canal' => $canal['nome'], 'percentual' => $c['percentual']];
+        }
+    }
+    $falta = resultadoMes($cenario)['falta_pro_labore'];
+    if ($falta > 0) {
+        $alertas[] = ['tipo' => 'pro_labore', 'falta' => $falta];
+    }
+    return $alertas;
+}

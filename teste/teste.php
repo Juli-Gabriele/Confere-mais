@@ -178,3 +178,10 @@ $precoApp = precoNecessario($cenario['produto'], $app, 11.73);
 confere('C5 PedeJá: para deixar R$ 11,73 precisa cobrar R$ 37,35', round($precoApp, 2), 37.35);
 confere('C5 conferência: nesse preço sobra R$ 11,73',  round(contribuicao($cenario['produto'], ['preco' => $precoApp] + $app)['valor'], 2), 11.73);
 confere('taxas de 100% ou mais: não há preço',          precoNecessario($cenario['produto'], ['taxas_percentuais' => ['Tudo' => 100.0]] + $app, 5), null);
+
+$tiposDeAlerta = fn(array $c) => array_map(fn($a) => $a['tipo'] . (isset($a['canal']) ? " {$a['canal']}" : ''), alertas($c));
+confere('C3/C4 alertas: PedeJá abaixo de 20% e mês abaixo do pró-labore', $tiposDeAlerta($cenario), ['margem Aplicativo PedeJá', 'pro_labore']);
+confere('margem mínima configurável: com 10% o PedeJá sai do alerta',     $tiposDeAlerta(['margem_minima' => 10.0] + $cenario), ['pro_labore']);
+$prejuizo = $cenario;
+$prejuizo['canais'][1]['preco'] = 10.0;
+confere('canal no prejuízo: alerta de negativo, sem repetir o de margem', $tiposDeAlerta($prejuizo), ['negativa Aplicativo PedeJá', 'pro_labore']);
