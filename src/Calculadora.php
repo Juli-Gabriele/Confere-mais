@@ -58,3 +58,20 @@ function raioX(array $produto, array $canal): array {
 
     return array_map(fn($v) => $v / $canal['preco'], $partes);
 }
+
+// Regra 5: contribuição de todos os canais no mês, menos os custos fixos.
+function resultadoMes(array $cenario): array {
+    $contribuicaoTotal = 0.0;
+    foreach ($cenario['canais'] as $canal) {
+        $contribuicaoTotal += contribuicao($cenario['produto'], $canal)['valor'] * $canal['volume'];
+    }
+    $custosFixos = array_sum($cenario['custos_fixos']);
+    $resultado   = $contribuicaoTotal - $custosFixos;
+
+    return [
+        'contribuicao_total' => $contribuicaoTotal,
+        'custos_fixos'       => $custosFixos,
+        'resultado'          => $resultado,
+        'falta_pro_labore'   => max(0.0, $cenario['pro_labore'] - $resultado),
+    ];
+}

@@ -169,3 +169,7 @@ confere('raio-x PedeJá: de cada R$ 1, 40 centavos são custo, 27 comissão, 13 
     [round($rx['Custo do produto'], 2), round($rx['Comissão'], 2), round($rx['Entrega Grátis'], 2), round($rx['Sobra'], 2)], [0.4, 0.27, 0.1, 0.13]);
 confere('raio-x: as partes somam R$ 1',          round(array_sum($rx), 10), 1.0);
 confere('raio-x: preço zero não divide por zero', raioX($cenario['produto'], ['preco' => 0] + $app), []);
+
+$mes = resultadoMes($cenario);
+confere('C4 mês: contribuição 9.928,80; custos 7.400,00; resultado 2.528,80; falta 1.471,20 do pró-labore',
+    array_map(fn($v) => round($v, 2), $mes), ['contribuicao_total' => 9928.8, 'custos_fixos' => 7400.0, 'resultado' => 2528.8, 'falta_pro_labore' => 1471.2]);
